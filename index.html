@@ -109,9 +109,9 @@ const COL=['#ff8a78','#46e6d6','#ffd23f','#c9b6ff','#ff9fbd','#9fe870','#7fc4ff'
 const GAMES={
  mix:{n:'Bunt gemischt',d:'Drei Spiele im Wechsel, ideal zum Essen',c:'#ff5a45',min:2},
  nie:{n:'Ich hab noch nie',d:'Geheim tippen, dann wird aufgedeckt',c:'#fff7ee',min:2},
- eod:{n:'Entweder oder',d:'Die Minderheit trinkt',c:'#c9b6ff',min:3},
+ eod:{n:'Entweder oder',d:'Die Minderheit trinkt',c:'#c9b6ff',min:2},
  wer:{n:'Wer am ehesten?',d:'Alle stimmen ab',c:'#46e6d6',min:2},
- imp:{n:'Hochstapler',d:'Einer kennt das Wort nicht',c:'#ff8a78',min:3},
+ imp:{n:'Hochstapler',d:'Einer kennt das Wort nicht',c:'#ff8a78',min:2},
  bombe:{n:'Tickende Bombe',d:'Antworten und weiterwerfen',c:'#ffd23f',min:2},
  wop:{n:'Wahrheit oder Pflicht',d:'Der Klassiker',c:'#ff9fbd',min:2}};
 const LV=['Familie','Party','Frech'];
@@ -184,6 +184,7 @@ function take(id,a){
   if(G.ph==='q'&&t==='nie'&&'jn'.includes(a)||G.ph==='q'&&t==='eod'&&'ab'.includes(a)||(G.ph==='q'&&t==='wer'||G.ph==='v')&&P(a)){H.v[id]=a;check()}
   else if(G.ph==='b'&&id===G.holder){const o=G.players.filter(p=>p.on||p.id===id),i=o.findIndex(p=>p.id===id);G.holder=o[(i+1)%o.length].id;G.k++;G.done={}}
   else if(G.ph==='q'&&t==='wop'&&id===G.turn&&['wahrheit','pflicht'].includes(a)){const c=cardOf(a),b=pick(G.players.filter(p=>p.id!==id&&p.on))||P(id);G.card={typ:'wop',art:a,text:c.text.replaceAll('{B}',()=>b.n)};G.ph='d';G.done={}}
+  else if(G.ph==='q'&&t==='imp'&&G.duo&&G.in.includes(id)&&id!==G.imp&&['ok','x'].includes(a))result([a==='ok'?id:G.imp],'duo');
   else if(G.ph==='d'&&id===G.turn)result(a==='x'?[id]:[],a==='x'?'gekniffen':'geschafft');
 }
 const voting=()=>G.ph==='v'||G.ph==='q'&&['nie','wer','eod'].includes(G.card?.typ);
@@ -194,6 +195,7 @@ function reveal(){
   if(!voting())return; clearTimeout(revealT);
   const v=Object.entries(H.v).filter(([i])=>P(i)),by=x=>v.filter(e=>e[1]===x).map(e=>e[0]),t=G.card.typ;
   if(t==='nie')result(by('j'),'nie',[{n:'Hab ich schon',ids:by('j')},{n:'Noch nie',ids:by('n')}]);
+  else if(t==='eod'&&G.players.filter(p=>p.on).length===2){const a=by('a'),b=by('b');result(a.length&&b.length?[...a,...b]:[],'eod2',[{n:G.card.a,ids:a},{n:G.card.b,ids:b}])}
   else if(t==='eod'){const a=by('a'),b=by('b');result(a.length===b.length||!a.length||!b.length?[]:a.length<b.length?a:b,'eod',[{n:G.card.a,ids:a},{n:G.card.b,ids:b}])}
   else{const r=G.players.map(p=>({n:p.n,id:p.id,ids:by(p.id)})).filter(x=>x.ids.length).sort((x,y)=>y.ids.length-x.ids.length),m=r[0]?.ids.length||0,top=r.filter(x=>x.ids.length===m).map(x=>x.id);
     if(t==='wer')result(top,'wer',r);
@@ -209,12 +211,12 @@ function cardOf(typ){
 }
 function nextCard(){
   clearTimeout(bombT);clearTimeout(revealT);H.v={};pend=null;menuOpen=false;
-  let t=G.game;if(t==='mix'){const two=G.players.filter(p=>p.on).length<3,o=two?['wer']:['wer','eod'],l=['nie','nie',...o].filter(x=>x==='nie'||x!==H.last);t=H.last==='nie'&&Math.random()<.6?pick(o):pick(l);H.last=t}
+  let t=G.game;if(t==='mix'){const o=['wer','eod'],l=['nie','nie',...o].filter(x=>x==='nie'||x!==H.last);t=H.last==='nie'&&Math.random()<.6?pick(o):pick(l);H.last=t}
   Object.assign(G,{n:G.n+1,k:0,ph:'q',done:{},res:null,holder:null,imp:null,turn:null,first:null});
   const on=G.players.filter(p=>p.on);
   if(t==='wop'){const m=Math.min(...on.map(p=>p.t||0)),p=pick(on.filter(p=>(p.t||0)===m));p.t=(p.t||0)+1;G.turn=p.id;G.card={typ:'wop'}}
   else G.card=cardOf(t);
-  if(t==='imp'){G.imp=pick(on).id;G.first=pick(on).id;G.in=on.map(p=>p.id)}
+  if(t==='imp'){G.imp=pick(on).id;G.first=pick(on).id;G.in=on.map(p=>p.id);G.duo=on.length===2}
   changed();
 }
 function ignite(){
@@ -291,7 +293,8 @@ function vRound(){
   else if(t==='eod'){top=`<div class="vs">${btn('act:a',`<span class="huge">${esc(c.a)}</span>`,'',`aria-pressed="${mine==='a'}"`)}${btn('act:b',`<span class="huge">${esc(c.b)}</span>`,'',`aria-pressed="${mine==='b'}"`)}</div>`;low=status;hb=btn('reveal','Aufdecken')}
   else if(t==='imp'){
     const im=G.imp===me.id,inn=G.in.includes(me.id);
-    if(ph==='q'){top=!inn?`<div class="huge">Ab der nächsten Runde bist du dabei</div>`:`<button class="word" data-a="peek">${peek?(im?`<span class="huge">Du bist der Hochstapler!</span><span>Kategorie: ${esc(c.tipp)}. Lass dir nichts anmerken.</span>`:`<span class="huge">${esc(c.text)}</span><span>Einer am Tisch kennt das Wort nicht.</span>`):'<span class="huge">Antippen</span><span>Hier steht dein geheimes Wort. Schirm ab!</span>'}</button><p>${G.first===me.id?'Du fängst':esc(nm(G.first))+' fängt'} an. Sagt reihum je einen Hinweis zum Wort, zwei Runden lang. Nicht zu eindeutig!</p>`;low=host()?'':'<p class="status">Wenn alle dran waren, startet der Gastgeber die Abstimmung.</p>';hb=btn('vote','Abstimmen','cta')}
+    if(ph==='q'&&G.duo&&inn){top=im?`<div class="huge">Du rätst!</div><p>Kategorie: ${esc(c.tipp)}. ${esc(nm(G.in.find(i=>i!==me.id)))} gibt dir bis zu fünf Hinweise, je ein Wort. Nach jedem darfst du einmal raten.</p>`:`<button class="word" data-a="peek">${peek?`<span class="huge">${esc(c.text)}</span><span>Gib bis zu fünf Hinweise, je ein Wort.</span>`:'<span class="huge">Antippen</span><span>Hier steht das geheime Wort. Schirm ab!</span>'}</button><p>${esc(nm(G.imp))} muss das Wort erraten. Klappt es, trinkst du. Sonst trinkt ${esc(nm(G.imp))}.</p>`;low=im?'':`<div class="two">${btn('act:ok','Erraten','pick')}${btn('act:x','Nicht erraten','pick')}</div>`}
+    else if(ph==='q'){top=!inn?`<div class="huge">Ab der nächsten Runde bist du dabei</div>`:`<button class="word" data-a="peek">${peek?(im?`<span class="huge">Du bist der Hochstapler!</span><span>Kategorie: ${esc(c.tipp)}. Lass dir nichts anmerken.</span>`:`<span class="huge">${esc(c.text)}</span><span>Einer am Tisch kennt das Wort nicht.</span>`):'<span class="huge">Antippen</span><span>Hier steht dein geheimes Wort. Schirm ab!</span>'}</button><p>${G.first===me.id?'Du fängst':esc(nm(G.first))+' fängt'} an. Sagt reihum je einen Hinweis zum Wort, zwei Runden lang. Nicht zu eindeutig!</p>`;low=host()?'':'<p class="status">Wenn alle dran waren, startet der Gastgeber die Abstimmung.</p>';hb=btn('vote','Abstimmen','cta')}
     else{top='<div class="huge">Wer blufft?</div><p>Tippt auf die Person, die das Wort nicht kennt.</p>';low=people+status;hb=btn('reveal','Aufdecken')}}
   else if(t==='bombe'){
     if(ph==='q'){top=`<div class="huge">${esc(c.text)}</div>${BOMB()}<p>Wer die Bombe auf dem Handy hat, nennt schnell etwas Passendes und wirft sie weiter.</p>`;low=host()?'':'<p class="status">Macht euch bereit.</p>';hb=btn('ignite','Zünden','cta')}
@@ -304,8 +307,8 @@ function vRound(){
 }
 function vResult(c){
   const r=G.res,d=r.drink,m=d.includes(me.id),mx=Math.max(1,...(r.rows||[]).map(x=>x.ids.length));
-  const head=m?'Schluck für dich!':r.kind==='bumm'?`Bumm! ${esc(nm(d[0]))} trinkt`:r.kind==='geschafft'?`${esc(nm(G.turn))} hat’s gemacht!`:r.kind==='gekniffen'?`${esc(nm(d[0]))} trinkt`:r.kind==='eod'&&!d.length?'Niemand trinkt':r.kind==='erwischt'?'Erwischt!':r.kind==='entkommen'?'Dein Bluff hat geklappt!':r.kind==='wer'&&d.length?`${names(d)}!`:'Glück gehabt';
-  const sub=r.kind==='erwischt'||r.kind==='entkommen'?`${esc(nm(G.imp))} war der Hochstapler. Das Wort war „${esc(c.text)}“.`:r.kind==='eod'?(d.length?'Die Minderheit trinkt.':'Kein klarer Verlierer.'):c.text?esc(c.text):'';
+  const head=m?'Schluck für dich!':r.kind==='bumm'?`Bumm! ${esc(nm(d[0]))} trinkt`:r.kind==='geschafft'?`${esc(nm(G.turn))} hat’s gemacht!`:r.kind==='gekniffen'?`${esc(nm(d[0]))} trinkt`:/^eod/.test(r.kind)&&!d.length?'Niemand trinkt':r.kind==='erwischt'?'Erwischt!':r.kind==='entkommen'?'Dein Bluff hat geklappt!':r.kind==='wer'&&d.length?`${names(d)}!`:'Glück gehabt';
+  const sub=r.kind==='erwischt'||r.kind==='entkommen'?`${esc(nm(G.imp))} war der Hochstapler. Das Wort war „${esc(c.text)}“.`:r.kind==='duo'?`Das Wort war „${esc(c.text)}“.`:r.kind==='eod2'?(d.length?'Nicht einig, also trinkt ihr beide.':'Ihr seid euch einig!'):r.kind==='eod'?(d.length?'Die Minderheit trinkt.':'Kein klarer Verlierer.'):c.text?esc(c.text):'';
   const rows=(r.rows||[]).map(x=>`<div class="r"><i style="width:${x.ids.length/mx*100}%"></i><span>${esc(x.n)}<small>${names(x.ids)}</small></span><span>${x.ids.length}</span></div>`).join('');
   return `<div class="huge">${head}</div>${r.kind==='bumm'?BOMB():''}<p>${sub}</p><div class="rows">${rows}</div>`;
 }
