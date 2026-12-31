@@ -30,38 +30,10 @@ button:active{transform:scale(.97)}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid #46e6d6;outline-offset:3px}
 .pad{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right));width:min(100%,760px);margin-inline:auto}
-header{display:flex;align-items:center;gap:10px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:10px;font-weight:700}
-header span:first-child{margin-right:auto;font-variant-numeric:tabular-nums}
 #net{background:var(--ink);color:var(--paper);border-radius:99px;padding:5px 12px;font-size:14px}
 main{flex:1;display:flex;flex-direction:column}
 .cta{background:var(--paper);color:var(--ink);font-weight:700;font-size:20px;min-height:62px;width:100%}
 .ink{background:var(--ink);color:var(--paper)}
-/* Start */
-.home{flex:1;display:grid;align-content:center;gap:22px;padding-block:24px 40px}
-.home p{max-width:34em}
-.home input{width:100%;min-height:62px;border:0;border-radius:20px;background:#ffffffe6;color:var(--ink);padding:10px 20px;font-size:21px;font-weight:700}
-.home input::placeholder{color:#6d5560;font-weight:500}
-.solo{display:block;background:#ffd23f;color:var(--ink);border-radius:24px;padding:18px 20px;text-decoration:none;line-height:1.3}
-.solo b{display:block;font:900 34px/1 "Big Shoulders Display",Impact,sans-serif;margin-bottom:4px}
-/* Lobby */
-.stack{display:grid;gap:26px;padding-block:8px 28px}
-.join{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;max-width:460px;align-items:center;background:var(--paper);color:var(--ink);border-radius:28px;padding:18px}
-.join svg,.join img{width:100%;height:auto;display:block}
-.join .code{font-size:clamp(32px,10.4vw,58px);letter-spacing:.02em;white-space:nowrap;margin-top:8px}
-.join p{line-height:1.25}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border-radius:99px;padding:9px 16px;font-weight:700;color:var(--ink);background:var(--c);min-height:44px;display:inline-flex;align-items:center;gap:7px}
-.chip.off{opacity:.45}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.tiles button{background:var(--c);color:var(--ink);border-radius:24px;text-align:left;padding:16px;min-height:128px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;line-height:1.25}
-.tiles b{font:900 28px/.95 "Big Shoulders Display",Impact,sans-serif}
-.tiles [aria-pressed=true]{outline:4px solid var(--paper);outline-offset:3px}
-.tiles .wide{grid-column:1/-1;min-height:104px}
-.tiles .wide b{font-size:42px}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#ffffff1c;border-radius:99px;padding:5px}
-.seg button{background:none;padding:8px}
-.seg [aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}
-.bar{position:sticky;bottom:0;padding-block:14px max(16px,env(safe-area-inset-bottom));background:#2b1b25;border-radius:28px 28px 0 0}
 /* Runde */
 .card{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding-block:14px 26px;animation:in .3s ease-out}
 @keyframes in{from{transform:translateY(26px)}}
@@ -95,12 +67,14 @@ main{flex:1;display:flex;flex-direction:column}
 @media(max-width:340px){.join{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="app.css?v=3">
 </head>
 <body>
-<div id="app"><header class="pad"><span id="clock"></span><span id="net" role="status" hidden>Verbinde …</span><button id="menu" hidden>Menü</button></header><main id="main"></main></div>
+<div id="app"><header class="top"><button id="back" class="round" data-a="home" aria-label="Zurück" hidden></button><span id="clock"></span><span id="net" role="status" hidden>Verbinde …</span><button id="menu" class="round" data-a="menu" aria-label="Menü" hidden></button></header><main id="main"></main><div id="sheet" hidden></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
-<script src="karten.js"></script>
+<script src="karten.js?v=3"></script>
+<script src="spiele.js?v=3"></script>
 <script>
 {
 /* Aufbau: Das Handy des Gastgebers hält den Spielstand G und schickt ihn an alle.
@@ -111,23 +85,23 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rid=n=>{let s='';while(s.length<n)s+=pick('ABCDEFGHJKLMNPQRSTUVWXYZ');return s};
 const COL=['#ff8a78','#46e6d6','#ffd23f','#c9b6ff','#ff9fbd','#9fe870','#7fc4ff','#ffb35c'];
 const GAMES={
- mix:{n:'Bunt gemischt',d:'Drei Spiele im Wechsel, ideal zum Essen',c:'#ff5a45',min:2},
- nie:{n:'Ich hab noch nie',d:'Geheim tippen, dann wird aufgedeckt',c:'#fff7ee',min:2},
- eod:{n:'Entweder oder',d:'Die Minderheit trinkt',c:'#c9b6ff',min:2},
- wer:{n:'Wer am ehesten?',d:'Alle stimmen ab',c:'#46e6d6',min:2},
- imp:{n:'Hochstapler',d:'Einer kennt das Wort nicht',c:'#ff8a78',min:2},
- bombe:{n:'Tickende Bombe',d:'Antworten und weiterwerfen',c:'#ffd23f',min:2},
- wop:{n:'Wahrheit oder Pflicht',d:'Der Klassiker',c:'#ff9fbd',min:2},
- stirn:{n:'Begriffe raten',d:'Einer erklärt 60 Sekunden, alle raten',c:'#9fe870',min:2}};
-const LV=['Familie','Party','Frech'];
+ mix:{d:'Drei Tippspiele im Wechsel, ideal beim Essen',r:['Ihr bekommt abwechselnd „Ich hab noch nie“, „Entweder oder“ und „Wer am ehesten?“.','Alle tippen geheim auf dem eigenen Handy.','Dann wird aufgedeckt. Rot heißt: ein Schluck.']},
+ nie:{r:['Alle lesen den Satz und tippen geheim.','Sobald alle fertig sind, wird aufgedeckt.','Wer es schon gemacht hat, trinkt.']},
+ eod:{r:['Zwei Möglichkeiten, du musst dich entscheiden.','Alle tippen geheim, dann wird aufgedeckt.','Die Minderheit trinkt. Zu zweit trinkt ihr, wenn ihr euch nicht einig seid.']},
+ wer:{r:['Zu jeder Frage stimmt ihr geheim über eine Person ab.','Wer die meisten Stimmen hat, trinkt.']},
+ imp:{r:['Alle sehen ein geheimes Wort, nur einer nicht.','Reihum sagt jeder einen Hinweis. Dann stimmt ihr ab, wer blufft.','Erwischt: Der Hochstapler trinkt. Sonst trinken die anderen.']},
+ bombe:{r:['Die Bombe liegt auf einem Handy.','Nenn etwas Passendes zur Kategorie und wirf sie weiter.','Bei wem sie explodiert, der trinkt.']},
+ wop:{r:['Reihum wählt jeder Wahrheit oder Pflicht.','Wer kneift, trinkt.']},
+ stirn:{r:['Einer sieht Begriffe und erklärt sie 60 Sekunden lang.','Die anderen rufen rein, was es sein könnte.','Weniger als fünf Treffer: Der Erklärer trinkt.']}};
+for(const k in GAMES)Object.assign(GAMES[k],SPIELE[k],{min:2});
 const BOMB=c=>`<svg class="boom ${c||''}" viewBox="0 0 60 60" aria-hidden="true"><circle cx="27" cy="36" r="19" fill="#150810"/><path d="M36 14l9 7-6 7-9-7z" fill="#4a1f38"/><path d="M41 17c3-8 9-8 12-5" fill="none" stroke="#4a1f38" stroke-width="3"/><path d="M53 4l2 5 5 1-4 4 1 5-5-3-4 3 1-5-4-4 5-1z" fill="#ff3b2b"/><path d="M15 32c1-6 5-9 9-10" fill="none" stroke="#fff7ee" stroke-width="3" stroke-linecap="round"/></svg>`;
 
 const SK='silvester'+(new URLSearchParams(location.search).get('p')||'');
 let me={}; try{me=JSON.parse(localStorage.getItem(SK))||{}}catch{}
 if(!/^[A-Z]{10}$/.test(me.id||''))me={id:rid(10),name:''};
 const store=()=>{try{localStorage.setItem(SK,JSON.stringify(me))}catch{}};
-const hash=location.hash.slice(1).toUpperCase(),codeOk=c=>/^[A-Z]{5}$/.test(c);
-let G=null,H=null,ch=null,online=false,pend=null,seq=0,peek=false,bombT=null,lastState=0,menuOpen=false;
+let hash=location.hash.slice(1).toUpperCase(),codeOk=c=>/^[A-Z]{5}$/.test(c);
+let G=null,H=null,ch=null,online=false,pend=null,seq=0,peek=false,bombT=null,lastState=0,sheet='',hs='start',step='invite',opener=null;
 const host=()=>me.role==='host',P=id=>G.players.find(p=>p.id===id),nm=id=>P(id)?.n||'Jemand',col=id=>COL[Math.max(0,G.players.findIndex(p=>p.id===id))%COL.length];
 const key=()=>`${G.n}-${G.ph}-${G.k||0}`,names=ids=>ids.map(i=>esc(nm(i))).join(', ')||'niemand';
 
@@ -217,7 +191,7 @@ function cardOf(typ){
   return typ==='eod'?{typ,a:c[1],b:c[2]}:{typ,text:c[1],tipp:c[2]};
 }
 function nextCard(){
-  clearTimeout(bombT);clearTimeout(revealT);H.v={};pend=null;menuOpen=false;
+  clearTimeout(bombT);clearTimeout(revealT);H.v={};pend=null;sheet='';
   let t=G.game;if(t==='mix'){const o=['wer','eod'],l=['nie','nie',...o].filter(x=>x==='nie'||x!==H.last);t=H.last==='nie'&&Math.random()<.6?pick(o):pick(l);H.last=t}
   Object.assign(G,{n:G.n+1,k:0,ph:'q',done:{},res:null,holder:null,imp:null,turn:null,first:null});
   const on=G.players.filter(p=>p.on);
@@ -233,60 +207,79 @@ function fuse(){clearTimeout(bombT);bombT=setTimeout(()=>{if(G.ph==='b'){result(
 
 /* ---------- Einstieg ---------- */
 function begin(role,code){
-  me.role=role;me.code=code;G=null;pend=null;lastKey='';
+  me.role=role;me.code=code;G=null;pend=null;lastKey='';sheet='';step='invite';
   if(role==='host'){G={players:[{id:me.id,n:me.name,s:0,on:true,t:0}],kicked:[],ph:'lobby',game:'mix',lv:1,n:0,k:0,done:{}};H={v:{},used:{},seen:{},last:''}}
   else{delete me.G;delete me.H;lastState=Date.now()}
   history.replaceState(null,'',location.pathname+location.search+'#'+code);store();wake();connect();draw();scrollTo(0,0);
 }
 function leave(msg){
-  clearTimeout(bombT);clearTimeout(revealT);if(ch&&sb)sb.removeChannel(ch);ch=null;online=false;me={id:me.id,name:me.name};G=H=null;store();menuOpen=false;
+  clearTimeout(bombT);clearTimeout(revealT);if(ch&&sb)sb.removeChannel(ch);ch=null;online=false;me={id:me.id,name:me.name};G=H=null;store();sheet='';hs='start';hash='';
   history.replaceState(null,'',location.pathname+location.search);net();draw(msg);
 }
 const link=()=>location.origin+location.pathname+'#'+me.code;
 let qr={};function qrSvg(){if(qr.c!==me.code){qr={c:me.code,s:''};try{const q=qrcode(0,'M');q.addData(link());q.make();qr.s=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch{}}return qr.s}
 
 /* ---------- Anzeige ---------- */
-let remAt=0,html='';
+let remAt=0,html='',shtml='',note='';
 const secs=()=>{const e=$('secs');if(e&&G)e.textContent=Math.ceil(Math.max(0,(G.rem||0)-(Date.now()-remAt))/1000)};setInterval(secs,200);
+$('back').innerHTML=ICON.back;$('menu').innerHTML=ICON.menu;
 function draw(msg){
-  let bg='#150810',fg='#fff7ee',h;
-  if(!me.role){bg='#ff5a45';fg='#150810';h=vHome(msg)}
-  else if(!G)h=`<div class="home pad"><div class="huge">Runde ${esc(me.code)}</div><p>Ich suche die Runde. Der Gastgeber muss das Spiel offen haben.</p><button data-a="leave">Abbrechen</button></div>`;
-  else if(menuOpen&&host())h=vMenu();
-  else if(G.ph==='lobby')h=vLobby();
+  if(typeof msg==='string')note=msg;
+  let bg='#150810',light=false,h;
+  if(!me.role)h=vHome();
+  else if(!G)h=`<div class="step"><h1>Runde ${esc(me.code)}</h1><p class="lead">Ich verbinde dich. Das Handy, das die Runde gestartet hat, muss die Seite offen haben.</p>${btn('leave','Abbrechen','main-btn push')}</div>`;
+  else if(G.ph==='lobby')h=!host()?vWait():step==='invite'?vInvite():vGames();
   else if(G.ph==='end')h=vEnd();
-  else{bg=GAMES[G.card.typ].c;fg='#150810';
-    if(G.ph==='r'&&G.res.drink.includes(me.id))bg='#ff5a45';
-    h=vRound()}
-  $('app').style.setProperty('--bg',bg);$('app').style.setProperty('--fg',fg);
+  else{light=true;bg=G.ph==='r'&&G.res.drink.includes(me.id)?'#ff5a45':GAMES[G.card.typ].c;h=vRound()}
+  const app=$('app');app.style.setProperty('--bg',bg);app.style.setProperty('--fg',light?'#150810':'#fff7ee');app.classList.toggle('onlight',light);
   document.querySelector('meta[name=theme-color]').content=bg;
-  $('menu').hidden=!me.role||!G||(host()&&G.ph==='lobby');$('menu').textContent=menuOpen?'Zurück':host()?'Menü':'Verlassen';$('menu').className=fg==='#150810'?'ink':'';
-  if(h===html)return; html=h;queueMicrotask(secs);
-  const f=document.activeElement?.id,val=f&&$(f)?.value;main.innerHTML=h;if(f&&$(f)){$(f).focus();if(val!==undefined)$(f).value=val}
+  $('menu').hidden=!me.role||!G;$('back').hidden=!!me.role||hs==='start'&&!invited();
+  if(h!==html){html=h;queueMicrotask(secs);main.innerHTML=h}
+  drawSheet();
+}
+function drawSheet(){
+  if(sheet&&(!G||sheet==='game'&&(!host()||G.ph!=='lobby')))sheet='';
+  const h=sheet?vSheet():'',box=$('sheet'),was=!box.hidden;
+  if(h===shtml)return; shtml=h; box.hidden=!h; document.documentElement.classList.toggle('locked',!!h);
+  if(!h){box.innerHTML='';opener?.isConnected&&opener.focus({preventScroll:true});return}
+  const a=was&&box.contains(document.activeElement)?document.activeElement.dataset.a:null,y=box.firstChild?.scrollTop||0;
+  box.className=was?'':'fresh';box.innerHTML=`<div class="panel" role="dialog" aria-modal="true" tabindex="-1">${h}</div>`;
+  if(was)box.firstChild.scrollTop=y;
+  ((a&&box.querySelector(`[data-a="${a}"]`))||box.firstChild).focus({preventScroll:true});
 }
 const btn=(a,t,c='',x='')=>`<button data-a="${a}" class="${c}" ${x}>${t}</button>`;
-function vHome(msg){
-  const inv=codeOk(hash)&&!me.left?hash:'';
-  return `<div class="home pad"><h1>${inv?'Spiel mit!':'Prost, Runde!'}</h1><p>${msg?esc(msg):inv?`Du wurdest in die Runde ${inv} eingeladen. Wie heißt du?`:'Partyspiele für heute Abend, ohne Anmeldung. Jeder mit dem eigenen Handy oder alle mit einem.'}</p>
-  <input id="name" maxlength="14" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" value="${esc(me.name)}">
-  ${inv?btn('join','Mitspielen','cta')+btn('nohash','Lieber eigene Runde starten','ink'):btn('new','Neue Runde starten','cta')+`<input id="code" maxlength="5" placeholder="Oder Code eingeben" aria-label="Runden-Code" autocomplete="off" autocapitalize="characters">`+btn('join','Runde beitreten','ink')+'<a class="solo" href="ein-handy.html"><b>Ein Handy für alle</b>Herumreichen statt verbinden. Hier geht es direkt los.</a>'}
-  <p class="note">Namen und Antworten gehen nur zwischen euren Handys hin und her und werden auf keinem Server gespeichert. Jeder trinkt, was er mag, Wasser zählt auch.</p></div>`;
+const invited=()=>codeOk(hash)&&!me.role;
+const nameField=`<input class="field" id="name" maxlength="14" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" enterkeyhint="go" value="`;
+const fine='<p class="fine">Namen und Antworten gehen nur zwischen euren Handys hin und her und werden auf keinem Server gespeichert.</p>';
+function vHome(){
+  if(invited())return `<div class="step"><h1>Spiel mit!</h1><p class="lead">Du wurdest in die Runde ${hash} eingeladen. Wie heißt du?</p>${nameField}${esc(me.name)}">${fine}${btn('join','Mitspielen','main-btn push')}</div>`;
+  if(hs==='new')return `<div class="step"><h1>Wie heißt du?</h1><p class="lead">Du startest die Runde. Die anderen lädst du gleich ein.</p>${nameField}${esc(me.name)}">${fine}${btn('new','Weiter','main-btn push')}</div>`;
+  if(hs==='code')return `<div class="step"><h1>Runde beitreten</h1><p class="lead">Der Code steht auf dem Handy, das die Runde gestartet hat.</p><input class="field" id="code" maxlength="5" placeholder="Code" aria-label="Runden-Code" autocomplete="off" autocapitalize="characters">${nameField}${esc(me.name)}">${fine}${btn('join','Mitspielen','main-btn push')}</div>`;
+  return `<div class="step"><div class="hero">${HIMMEL}<h1>Prost,<br>Runde!</h1></div>${note?`<p class="lead" role="status">${esc(note)}</p>`:''}
+  <button class="mode" data-a="hs:new" style="--c:#ff5a45">${MODI.viele}<span><b>Alle mit eigenem Handy</b>QR-Code scannen und mitspielen</span></button>
+  <a class="mode" href="ein-handy.html" style="--c:#ffd23f">${MODI.eins}<span><b>Ein Handy für alle</b>Herumreichen und direkt loslegen</span></a>
+  ${btn('hs:code','Ich habe einen Code','text-btn')}</div>`;
 }
-function chips(kick){return `<div class="chips">${G.players.map(p=>kick&&p.id!==me.id?`<button class="chip ${p.on?'':'off'}" style="--c:${col(p.id)}" data-a="kick:${p.id}" aria-label="${esc(p.n)} entfernen">${esc(p.n)} ×</button>`:`<span class="chip ${p.on?'':'off'}" style="--c:${col(p.id)}">${esc(p.n)}</span>`).join('')}</div>`}
-function vLobby(){
-  const on=G.players.filter(p=>p.on).length,g=GAMES[G.game],few=on<g.min;
-  const join=`<div class="join"><div>${qrSvg()}</div><div><p>QR-Code scannen oder Code eingeben</p><div class="huge code">${esc(me.code)}</div></div></div>`;
-  if(!host())return `<div class="stack pad"><h1>Du bist drin!</h1><p>Gleich geht es los. Der Gastgeber sucht das Spiel aus.</p>${chips()}${join}</div>`;
-  return `<div class="stack pad">${join}${btn('copy','Einladungslink kopieren')}
-  <div><h2>${on===1?'Noch niemand da':on+' sind dabei'}</h2><p style="margin:4px 0 12px">Zum Entfernen antippen.</p>${chips(true)}</div>
-  <div><h2 style="margin-bottom:12px">Was spielt ihr?</h2><div class="tiles">${Object.entries(GAMES).map(([k,x])=>`<button data-a="game:${k}" class="${k==='mix'?'wide':''}" style="--c:${x.c}" aria-pressed="${k===G.game}"><b>${x.n}</b><span>${x.d}</span></button>`).join('')}</div></div>
-  <div><h2 style="margin-bottom:12px">Wie frech?</h2><div class="seg">${LV.map((l,i)=>`<button data-a="lv:${i}" aria-pressed="${i===G.lv}">${l}</button>`).join('')}</div><p class="note" style="margin-top:8px">${['Für alle am Tisch, auch Kinder.','Lustig und peinlich, für Erwachsene.','Flirten und Geheimnisse, nur für Erwachsene.'][G.lv]}</p></div></div>
-  <div class="bar"><div class="pad">${few?`<p id="few" role="status" style="text-align:center;margin-bottom:10px;font-weight:700">${on===1?'Bisher ist nur dein Handy dabei.':`${on} Handys sind dabei.`} ${g.n} geht ab ${g.min}.</p>`+btn('invite','Gäste einladen','cta'):btn('start',`${g.n} starten`,'cta')}${on===1?'<p style="text-align:center;margin-top:10px"><a href="ein-handy.html" style="color:inherit">Nur ein Handy? Dann reicht es herum</a></p>':''}</div></div>`;
-}
-function vMenu(){return `<div class="stack pad"><h1>Menü</h1>${btn('lobby','Spiel oder Stufe wechseln','cta')}${btn('end','Endstand zeigen')}<div><h2>Noch jemand dazu?</h2><p style="margin:4px 0 12px">Neue Gäste können jederzeit einsteigen.</p><div class="join"><div>${qrSvg()}</div><div class="huge code">${esc(me.code)}</div></div></div>${chips(true)}${btn('close','Runde ganz beenden')}</div>`}
+const face=(p,kick)=>{const t=kick&&host()&&p.id!==me.id;return `<${t?`button data-a="kick:${p.id}" aria-label="${esc(p.n)} entfernen"`:'span'} class="face ${p.on?'':'off'}" style="--c:${col(p.id)}"><i>${esc([...p.n][0]?.toUpperCase())}</i><span>${esc(p.n)}${t?' ×':''}</span></${t?'button':'span'}>`};
+const crew=(kick,add)=>`<div class="crew ${kick?'wrap':''}">${add?`<button class="face add" data-a="sheet:invite" aria-label="Leute einladen"><i>+</i><span>Einladen</span></button>`:''}${G.players.map(p=>face(p,kick)).join('')}</div>`;
+const qrBox=()=>`<div class="qr">${qrSvg()}<span>Scannen oder Code eingeben</span><b>${esc(me.code)}</b></div>`;
+const active=()=>G.players.filter(p=>p.on).length;
+function vInvite(){const n=active();return `<div class="step"><h1>Hol alle dazu</h1>${qrBox()}${btn('invite','Link verschicken')}${crew(true)}<div class="push" style="display:grid;gap:10px"><p class="fine" style="text-align:center" role="status">${n===1?'Noch wartet dein Handy auf Gesellschaft.':`${n} Handys sind verbunden.`}</p>${btn('step:games','Weiter zu den Spielen','main-btn')}</div></div>`}
+function vGames(){return `<div class="step">${crew(false,true)}<h1 style="font-size:44px">Was spielt ihr?</h1><div class="grid">${Object.entries(GAMES).map(([k,g])=>`<button class="tile ${k==='mix'?'wide':''}" data-a="game:${k}" style="--c:${g.c}">${g.i}${k==='mix'?`<span><b>${g.n}</b><small>${g.d}</small></span>`:`<b>${g.n}</b>`}</button>`).join('')}</div></div>`}
+function vWait(){return `<div class="step"><h1>Du bist drin!</h1><p class="lead">${esc(G.players[0].n)} sucht gerade das nächste Spiel aus. Es startet hier von allein.</p>${crew(true)}<div class="wait">${HIMMEL}</div></div>`}
+const ranking=()=>`<ol class="score">${[...G.players].sort((a,b)=>b.s-a.s).map(p=>`<li><i style="--c:${col(p.id)}">${esc([...p.n][0]?.toUpperCase())}</i><span>${esc(p.n)}</span><strong>${p.s}</strong></li>`).join('')}</ol>`;
 function vEnd(){
-  const r=[...G.players].sort((a,b)=>b.s-a.s),m=Math.max(1,r[0].s);
-  return `<div class="stack pad dark"><h1>Endstand</h1><div class="rows">${r.map((p,i)=>`<div class="r"><i style="width:${p.s/m*100}%"></i><span>${esc(p.n)}<small>${i===0&&p.s?'Hat schon alles erlebt':i===r.length-1?'Unschuldslamm des Abends':['Kennt die besten Geschichten','Immer mittendrin','Stilles Wasser'][i%3]}</small></span><span class="huge" style="font-size:38px">${p.s}</span></div>`).join('')}</div>${host()?btn('lobby','Weiterspielen','cta')+btn('zero','Alles auf null'):'<p>Der Gastgeber kann weiterspielen.</p>'}</div>`;
+  const m=Math.max(...G.players.map(p=>p.s)),t=G.players.filter(p=>p.s===m);
+  return `<div class="step"><h1>${m&&t.length===1?esc(t[0].n)+' hat schon alles erlebt':'So lief euer Abend'}</h1><p class="lead">Gezählt werden die Schlucke.</p>${ranking()}<div class="push" style="display:grid;gap:10px">${host()?btn('lobby','Weiterspielen','main-btn')+btn('zero','Punkte auf null setzen')+btn('close','Runde schließen','text-btn'):btn('leave','Runde verlassen')}</div></div>`;
+}
+const head=(t,b='')=>`<div class="phead">${b}<h2>${t}</h2><button class="round" data-a="shut" aria-label="Schließen">${ICON.zu}</button></div>`;
+const item=(a,i,t,c='')=>`<button data-a="${a}" class="${c}">${ICON[i]}<span>${t}</span></button>`;
+function vSheet(){
+  if(sheet==='game'){const g=GAMES[G.game],n=active();return head(g.n,`<span class="badge" style="--c:${g.c}">${g.i}</span>`)+`<ol class="rules" style="--c:${g.c}">${g.r.map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol>${['bombe','imp','stirn'].includes(G.game)?'':`<div><div class="seg3" role="group" aria-label="Stufe">${STUFEN.map((l,i)=>btn('lv:'+i,l,'',`aria-pressed="${i===G.lv}"`)).join('')}</div><p class="fine" style="margin-top:8px">${STUFENTEXT[G.lv]}</p></div>`}${n<g.min?`<p style="font-weight:700" role="status">Es fehlt noch mindestens ein zweites Handy.</p>${btn('sheet:invite','Leute einladen','main-btn')}`:btn('start','Los geht’s','main-btn')}`}
+  if(sheet==='invite')return head('Leute einladen')+qrBox()+btn('invite','Link verschicken')+crew(true)+(host()&&G.players.length>1?'<p class="fine">Zum Entfernen antippen.</p>':'');
+  if(sheet==='score')return head('Punktestand')+ranking();
+  if(sheet==='leave')return head(host()?'Abend beenden?':'Runde verlassen?')+`<p>${host()?'Alle sehen dann den Endstand. Ihr könnt danach trotzdem weiterspielen.':'Mit dem Code kommst du jederzeit wieder rein.'}</p>`+btn(host()?'end':'leave',host()?'Endstand zeigen':'Verlassen','main-btn')+btn('shut','Weiterspielen','text-btn');
+  return head('Menü')+`<div class="list">${host()&&G.ph!=='lobby'?item('lobby','spiele','Anderes Spiel'):''}${item('sheet:invite','leute','Leute einladen')}${item('sheet:score','punkte','Punktestand')}${item('sheet:leave','stop',host()?'Abend beenden':'Runde verlassen','stop')}</div>`;
 }
 const long=t=>t.length>62?'long':'';
 function vRound(){
@@ -328,24 +321,28 @@ function vResult(c){
 const getName=()=>{const n=$('name').value.trim().slice(0,14);if(!n){$('name').focus();$('name').placeholder='Bitte erst deinen Namen';return ''}me.name=n;return n};
 const DO={
  new(){if(getName())begin('host',rid(5))},
- join(){const c=($('code')?.value||hash).trim().toUpperCase();if(!getName())return;if(!codeOk(c)){$('code').value='';$('code').placeholder='Der Code hat 5 Buchstaben';$('code').focus();return}begin('guest',c)},
- nohash(){me.left=1;history.replaceState(null,'',location.pathname+location.search);draw()},
+ join(){const c=($('code')?.value||hash).trim().toUpperCase();if(!codeOk(c)){$('code').value='';$('code').placeholder='Der Code hat 5 Buchstaben';$('code').focus();return}if(getName())begin('guest',c)},
+ home(){hash='';hs='start';note='';history.replaceState(null,'',location.pathname+location.search);draw()},
+ hs(v){hs=v;note='';draw();scrollTo(0,0);main.querySelector('input')?.focus()},
+ menu(){sheet='menu';draw()}, sheet(v){sheet=v;draw()}, shut(){sheet='';draw()},
  leave(){leave()},
+ step(v){step=v;draw();scrollTo(0,0)},
  async copy(_,b){try{await navigator.clipboard.writeText(link());b.textContent='Kopiert!'}catch{b.textContent=link()}},
+ async invite(_,b){const d={title:'Silvester-Spiel',text:'Spiel mit! Code: '+me.code,url:link()};if(navigator.share){try{await navigator.share(d)}catch{}}else DO.copy(_,b)},
  act(v){act(v)}, peek(){peek=!peek;draw()}};
 const HOST={
- game(v){G.game=v;changed()}, lv(v){G.lv=+v;changed()},
+ game(v){G.game=v;sheet='game';changed()}, lv(v){G.lv=+v;changed()},
  kick(v){G.players=G.players.filter(p=>p.id!==v);G.kicked.push(v);if([G.holder,G.turn,G.imp].includes(v)&&!['lobby','end','r'].includes(G.ph))nextCard();else{changed();check()}},
  start(){if(G.players.filter(p=>p.on).length>=GAMES[G.game].min)nextCard()},
- async invite(_,b){const d={title:'Silvester-Spiel',text:'Spiel mit! Code: '+me.code,url:link()};if(navigator.share){try{await navigator.share(d)}catch{}}else DO.copy(_,b)}, next(){nextCard()}, reveal(){reveal()},
+  next(){nextCard()}, reveal(){reveal()},
  vote(){G.ph='v';G.done={};H.v={};changed()}, ignite(){ignite()},
- lobby(){menuOpen=false;clearTimeout(bombT);clearTimeout(revealT);G.ph='lobby';G.done={};changed()},
- end(){menuOpen=false;clearTimeout(bombT);G.ph='end';G.done={};changed()},
- zero(){G.players.forEach(p=>{p.s=0;p.t=0});G.ph='lobby';changed()},
+ lobby(){sheet='';step='games';clearTimeout(bombT);clearTimeout(revealT);G.ph='lobby';G.done={};changed()},
+ end(){sheet='';clearTimeout(bombT);G.ph='end';G.done={};changed()},
+ zero(){G.players.forEach(p=>{p.s=0;p.t=0});step='games';G.ph='lobby';changed()},
  close(){G.ph='end';push();leave()}};
-main.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const i=b.dataset.a.indexOf(':'),a=i<0?b.dataset.a:b.dataset.a.slice(0,i),v=i<0?'':b.dataset.a.slice(i+1);if(DO[a])DO[a](v,b);else if(host()&&HOST[a])HOST[a](v,b)});
-main.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input'))main.querySelector(e.target.id==='code'?'[data-a=join]':'.cta').click()});
-let sure=0;$('menu').onclick=()=>{if(host()){menuOpen=!menuOpen;draw();scrollTo(0,0)}else if(Date.now()-sure<3000)leave();else{sure=Date.now();$('menu').textContent='Wirklich?'}};
+$('app').addEventListener('click',e=>{if(e.target.id==='sheet')return DO.shut();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(!sheet)opener=b;const i=b.dataset.a.indexOf(':'),a=i<0?b.dataset.a:b.dataset.a.slice(0,i),v=i<0?'':b.dataset.a.slice(i+1);if(DO[a])DO[a](v,b);else if(host()&&HOST[a])HOST[a](v,b)});
+main.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){if(e.target.id==='code'&&!$('name').value)$('name').focus();else main.querySelector('.main-btn').click()}});
+addEventListener('keydown',e=>{if(!sheet)return;if(e.key==='Escape')return DO.shut();if(e.key==='Tab'){const f=[...$('sheet').querySelectorAll('button,a')],i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});
 
 const tick=()=>{const d=new Date(),y=d.getFullYear();if(!d.getMonth()&&d.getDate()===1){$('clock').textContent=`Frohes neues Jahr ${y}!`;return}
   const s=Math.max(0,Math.ceil((new Date(y+1,0,1)-d)/1000)),z=n=>String(n).padStart(2,'0'),t=s/86400|0;$('clock').textContent=(t?`${t} ${t===1?'Tag':'Tage'} `:'')+`${s%86400/3600|0}:${z(s%3600/60|0)}:${z(s%60)} bis ${y+1}`};
@@ -356,7 +353,8 @@ if(me.role&&codeOk(me.code)&&(!codeOk(hash)||hash===me.code)&&(me.role==='guest'
   if(host()){G=me.G;H=me.H;H.seen={};G.players.forEach(p=>H.seen[p.id]=Date.now());if('bs'.includes(G.ph))fuse()}else lastState=Date.now();
   wake();connect();
 }else if(me.role)me={id:me.id,name:me.name};
-delete me.left;draw();
+if(host()&&G)step=G.n||G.players.length>1?'games':'invite';
+draw();
 }
 </script>
 </body>
