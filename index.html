@@ -51,6 +51,7 @@ main{flex:1;display:flex;flex-direction:column}
 .host .cta{flex:1;width:auto}
 .vs{display:grid;gap:10px}
 .vs button{background:#15081018;color:var(--ink);border-radius:26px;text-align:left;padding:20px;border:4px solid transparent}
+.vs>div{background:#15081018;border-radius:26px;padding:20px}.vs .kind{margin:0;text-align:center}
 .vs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .vs .huge{font-size:clamp(34px,10vw,68px);display:block}
 .rows{display:grid;gap:10px}
@@ -159,6 +160,7 @@ function onInput(m){
   if(c)changed();
 }
 function take(id,a){
+  if(G.les)return;
   const t=G.card?.typ;
   if(G.ph==='q'&&t==='nie'&&'jn'.includes(a)||G.ph==='q'&&t==='eod'&&'ab'.includes(a)||(G.ph==='q'&&t==='wer'||G.ph==='v')&&P(a)){H.v[id]=a;check()}
   else if(G.ph==='b'&&id===G.holder){const o=G.players.filter(p=>p.on||p.id===id),i=o.findIndex(p=>p.id===id);G.holder=o[(i+1)%o.length].id;G.k++;G.done={}}
@@ -168,7 +170,10 @@ function take(id,a){
   else if(G.ph==='s'&&id===G.turn&&['ok','x'].includes(a)){if(a==='ok')G.ok++;G.k++;G.done={};G.card=cardOf('stirn')}
   else if(G.ph==='d'&&id===G.turn)result(a==='x'?[id]:[],a==='x'?'gekniffen':'geschafft');
 }
-const voting=()=>G.ph==='v'||G.ph==='q'&&['nie','wer','eod'].includes(G.card?.typ);
+/* „Nur vorlesen“: Fragen erscheinen einfach, niemand tippt. Reicht mit einem Handy. */
+const VOR={mix:'Wen es trifft, der trinkt.',nie:'Wer es schon gemacht hat, trinkt.',eod:'Auf drei: Daumen hoch für oben, Daumen runter für unten. Die Minderheit trinkt.',wer:'Auf drei zeigen alle auf eine Person. Wer die meisten Finger bekommt, trinkt.'};
+const lesen=()=>!!VOR[G.game]&&(G.vor??G.players.filter(p=>p.on).length<2);
+const voting=()=>!G.les&&(G.ph==='v'||G.ph==='q'&&['nie','wer','eod'].includes(G.card?.typ));
 let revealT=null;
 function check(){clearTimeout(revealT);if(host()&&voting()){const o=G.players.filter(p=>p.on);if(o.length&&o.every(p=>H.v[p.id])){const k=key();revealT=setTimeout(()=>{if(key()===k)reveal()},900)}}}
 function result(drink,kind,rows){for(const i of drink){const p=P(i);if(p)p.s++}G.res={drink,kind,rows};G.ph='r';G.done={};clearTimeout(bombT)}
@@ -273,7 +278,7 @@ function vHome(){
   if(hs==='code')return `<div class="step"><h1>Runde beitreten</h1><p class="lead">Der Code steht auf dem Handy, das die Runde gestartet hat.</p><input class="field" id="code" maxlength="5" placeholder="Code" aria-label="Runden-Code" autocomplete="off" autocapitalize="characters">${nameField}${esc(me.name)}">${fine}${btn('join','Mitspielen','main-btn push')}</div>`;
   return `<div class="step"><div class="hero">${HIMMEL}<h1>Prost,<br>Runde!</h1></div>${note?`<p class="lead" role="status">${esc(note)}</p>`:''}
   <button class="mode" data-a="hs:new" style="--c:#ff5a45">${MODI.viele}<span><b>Alle mit eigenem Handy</b>QR-Code scannen und mitspielen</span></button>
-  <a class="mode" href="ein-handy.html" style="--c:#ffd23f">${MODI.eins}<span><b>Ein Handy für alle</b>Herumreichen und direkt loslegen</span></a>
+  <a class="mode" href="ein-handy.html" style="--c:#ffd23f">${MODI.eins}<span><b>Ein Handy für alle</b>Fragen vorlesen oder herumreichen</span></a>
   ${btn('hs:code','Ich habe einen Code','text-btn')}</div>`;
 }
 const face=(p,kick)=>{const t=kick&&host()&&p.id!==me.id;return `<${t?`button data-a="kick:${p.id}" aria-label="${esc(p.n)} entfernen"`:'span'} class="face ${p.on?'':'off'}" style="--c:${col(p.id)}"><i>${esc([...p.n][0]?.toUpperCase())}</i><span>${esc(p.n)}${t?' ×':''}</span></${t?'button':'span'}>`};
@@ -291,7 +296,7 @@ function vEnd(){
 const head=(t,b='')=>`<div class="phead">${b}<h2>${t}</h2><button class="round" data-a="shut" aria-label="Schließen">${ICON.zu}</button></div>`;
 const item=(a,i,t,c='')=>`<button data-a="${a}" class="${c}">${ICON[i]}<span>${t}</span></button>`;
 function vSheet(){
-  if(sheet==='game'){const g=GAMES[G.game],n=active(),w=STUFENWAHL(G.game,G.lv);return head(g.n,`<span class="badge" style="--c:${g.c}">${g.i}</span>`)+`<ol class="rules" style="--c:${g.c}">${g.r.map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol><div><div class="seg3" role="group" aria-label="Stufe">${w.knoepfe.map(([v,l,an])=>btn('lv:'+v,l,v===3?'hot':'',`aria-pressed="${an}"`)).join('')}</div><p class="fine" style="margin-top:8px">${w.text}</p></div>${n<g.min?`<p style="font-weight:700" role="status">Es fehlt noch mindestens ein zweites Handy.</p>${btn('sheet:invite','Leute einladen','main-btn')}`:btn('start','Los geht’s','main-btn')}`}
+  if(sheet==='game'){const g=GAMES[G.game],n=active(),w=STUFENWAHL(G.game,G.lv),vl=lesen(),rg=vl?['Einer liest die Frage vom Handy vor.',VOR[G.game],'Tippt auf „Nächste Frage“ und weiter geht’s.']:g.r;return head(g.n,`<span class="badge" style="--c:${g.c}">${g.i}</span>`)+`<ol class="rules" style="--c:${g.c}">${rg.map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol>${VOR[G.game]?`<div class="seg3" role="group" aria-label="Spielart">${btn('vor:1','Nur vorlesen','',`aria-pressed="${vl}"`)}${btn('vor:0','Alle tippen','',`aria-pressed="${!vl}"`)}</div>`:''}<div><div class="seg3" role="group" aria-label="Stufe">${w.knoepfe.map(([v,l,an])=>btn('lv:'+v,l,v===3?'hot':'',`aria-pressed="${an}"`)).join('')}</div><p class="fine" style="margin-top:8px">${w.text}</p></div>${n<g.min&&!vl?`<p style="font-weight:700" role="status">Es fehlt noch mindestens ein zweites Handy.</p>${btn('sheet:invite','Leute einladen','main-btn')}`:btn('start','Los geht’s','main-btn')}`}
   if(sheet==='ab18')return head(FRAGE18.titel)+`<p>${FRAGE18.text}</p>`+btn('ja18','Ja, alle über 18','main-btn')+btn('sheet:game','Nein, zurück','text-btn');
   if(sheet==='invite')return head('Leute einladen')+qrBox()+btn('invite','Link verschicken')+crew(true)+(host()&&G.players.length>1?'<p class="fine">Zum Entfernen antippen.</p>':'');
   if(sheet==='score')return head('Punktestand')+ranking();
@@ -305,7 +310,8 @@ function vRound(){
   let top='',low='',hb='';
   const status=`<div class="status"><span>${done} von ${on.length} haben getippt</span><span>${wait.length&&wait.length<3?'Es fehlt: '+names(wait):''}</span></div>`;
   const people=`<div class="people">${on.map(p=>btn('act:'+p.id,esc(p.n),'',`aria-pressed="${mine===p.id}"`)).join('')}</div>`;
-  if(ph==='r'){top=vResult(c);hb=btn('next','Weiter','cta');low=host()?'':'<p class="status">Der Gastgeber macht weiter.</p>'}
+  if(G.les&&VOR[t]){top=t==='eod'?`<div class="vs"><div><span class="huge">${esc(c.a)}</span></div><p class="kind">oder</p><div><span class="huge">${esc(c.b)}</span></div></div>`:`<div class="huge ${long(c.text)}">${esc(c.text)}</div>`;top+=`<p>${VOR[t]}</p>`;low=host()?'':'<p class="status">Hier wird vorgelesen, du musst nichts tippen.</p>';hb=btn('next','Nächste Frage','cta')}
+  else if(ph==='r'){top=vResult(c);hb=btn('next','Weiter','cta');low=host()?'':'<p class="status">Der Gastgeber macht weiter.</p>'}
   else if(t==='nie'){top=`<div class="huge ${long(c.text)}">${esc(c.text)}</div>`;low=`<div class="two">${btn('act:j','Hab ich schon','pick',`aria-pressed="${mine==='j'}"`)}${btn('act:n','Noch nie','pick',`aria-pressed="${mine==='n'}"`)}</div>${status}`;hb=btn('reveal','Aufdecken')}
   else if(t==='wer'){top=`<div class="huge ${long(c.text)}">${esc(c.text)}</div>`;low=people+status;hb=btn('reveal','Aufdecken')}
   else if(t==='eod'){top=`<div class="vs">${btn('act:a',`<span class="huge">${esc(c.a)}</span>`,'',`aria-pressed="${mine==='a'}"`)}${btn('act:b',`<span class="huge">${esc(c.b)}</span>`,'',`aria-pressed="${mine==='b'}"`)}</div>`;low=status;hb=btn('reveal','Aufdecken')}
@@ -323,7 +329,7 @@ function vRound(){
   else if(t==='wop'){const m=G.turn===me.id,w=esc(nm(G.turn));
     if(ph==='q'){top=`<div class="huge">${m?'Du bist dran!':w+' ist dran'}</div><p>${m?'Was nimmst du?':'Wahrheit oder Pflicht?'}</p>`;low=m?`<div class="two">${btn('act:wahrheit','Wahrheit','pick')}${btn('act:pflicht','Pflicht','pick')}</div>`:''}
     else{top=`<p class="kind">${w}, ${c.art==='pflicht'?'Pflicht':'Wahrheit'}</p><div class="huge ${long(c.text)}">${esc(c.text)}</div>`;low=m?`<div class="two">${btn('act:ok','Geschafft','pick')}${btn('act:x','Ich trinke lieber','pick')}</div>`:''}}
-  const hostRow=host()&&ph!=='b'&&ph!=='s'?`<div class="host">${ph==='r'?'':btn('next','Andere Karte')}${hb}</div>`:'';
+  const hostRow=host()&&ph!=='b'&&ph!=='s'?`<div class="host">${ph==='r'||G.les?'':btn('next','Andere Karte')}${hb}</div>`:'';
   return `<div class="card pad">${ph==='r'||t==='bombe'&&ph==='b'||ph==='s'||t==='wop'&&ph==='d'?'':`<p class="kind">${GAMES[t].n}</p>`}${top}</div>${low||hostRow?`<div class="sheet"><div class="pad">${low}${hostRow}</div></div>`:''}`;
 }
 function vResult(c){
@@ -352,7 +358,8 @@ const HOST={
  game(v){G.game=v;sheet='game';changed()}, lv(v){if(v==='n')v=G.lv<3?G.lv:zuvor;if(+v===3&&!ab18){sheet='ab18';return draw()}if(+v<3)zuvor=+v;G.lv=+v;changed()},
  ja18(){ab18=true;sheet='game';G.lv=3;changed()},
  kick(v){G.players=G.players.filter(p=>p.id!==v);G.kicked.push(v);if([G.holder,G.turn,G.imp].includes(v)&&!['lobby','end','r'].includes(G.ph))nextCard();else{changed();check()}},
- start(){if(G.players.filter(p=>p.on).length>=GAMES[G.game].min)nextCard()},
+ vor(v){G.vor=v==='1';changed()},
+ start(){const l=lesen();if(l||G.players.filter(p=>p.on).length>=GAMES[G.game].min){G.les=l;nextCard()}},
   next(){nextCard()}, reveal(){reveal()},
  vote(){G.ph='v';G.done={};H.v={};changed()}, ignite(){ignite()},
  lobby(){sheet='';step='games';clearTimeout(bombT);clearTimeout(revealT);G.ph='lobby';G.done={};changed()},

@@ -98,7 +98,7 @@ main{flex:1;display:flex;flex-direction:column}
       <div class="step" id="sNames"><h1>Wer spielt mit?</h1><p class="lead">Gebt eure Namen ein. Das Handy wandert dann herum.</p>
         <form id="add"><input class="field" id="name" maxlength="14" placeholder="Name" aria-label="Name" autocomplete="off" enterkeyhint="done"><button>Dazu</button></form>
         <div id="names" class="crew wrap"></div><p id="need" class="fine" role="status"></p>
-        <button class="main-btn push" id="toGames">Weiter zu den Spielen</button></div>
+        <div class="push" style="display:grid;gap:10px"><button class="main-btn" id="toGames">Weiter zu den Spielen</button><button class="text-btn" id="ohne">Ohne Namen, nur Fragen vorlesen</button></div></div>
       <div class="step" id="sGames" hidden><div class="crew" id="crew"></div><h1 style="font-size:44px">Was spielt ihr?</h1><div class="grid" id="games"></div></div>
       <input id="topic" hidden>
     </section>
@@ -205,6 +205,8 @@ const REGELN={
  imp:['Das Handy geht herum. Alle sehen ein geheimes Wort, nur einer nicht.','Reihum sagt jeder einen Hinweis. Dann ratet ihr, wer blufft.'],
  bombe:['Zündet die Bombe und nennt etwas Passendes zur Kategorie.','Gebt das Handy sofort weiter.','Bei wem sie explodiert, der trinkt.'],
  stirn:['Haltet das Handy an die Stirn, der Bildschirm zeigt nach außen.','Die anderen erklären den Begriff, 60 Sekunden lang.','Weniger als fünf Treffer: Du trinkst.']};
+/* S.nur: ohne Namen und Gläser, das Handy stellt einfach Fragen */
+const NUR={nie:'Wer es schon gemacht hat, trinkt.',eod:'Auf drei: Daumen hoch für oben, Daumen runter für unten. Die Minderheit trinkt.',bombe:''};
 const COL=['#ff8a78','#46e6d6','#ffd23f','#c9b6ff','#ff9fbd','#9fe870','#7fc4ff','#ffb35c'];
 let step='names',sheet='';
 const face=(p,i,x)=>`<button class="face" data-id="${p.id}" style="--c:${COL[i%8]}" aria-label="${esc(p.n)}${x?' entfernen':', Leute ändern'}"><i>${esc([...p.n][0].toUpperCase())}</i><span>${esc(p.n)}${x?' ×':''}</span></button>`;
@@ -301,7 +303,11 @@ function showAi(){
 /* ---------- Karten ---------- */
 function fromStock(typ){
   const all=PASSEND(STOCK[typ],S.lv).flatMap(c=>c[0]===3?[c,c]:[c]).map(c=>typ==='eod'?{typ,a:c[1],b:c[2],text:c[1]+' / '+c[2]}:typ==='imp'?{typ,text:c[1],tipp:c[2]}:{typ,text:c[1]}),fresh=all.filter(c=>!U().includes(c.text));
-  return pick(fresh.length?fresh:all);
+  if(fresh.length)return pick(fresh);
+  /* Alles gespielt: Stapel neu mischen, die letzten Karten noch kurz zurückhalten */
+  const t=new Set(all.map(c=>c.text)),u=U(),halt=u.filter(x=>t.has(x)).slice(-Math.min(8,t.size-1)),rest=u.filter(x=>!t.has(x)||halt.includes(x));
+  u.splice(0,u.length,...rest);
+  return pick(all.filter(c=>!u.includes(c.text)));
 }
 /* Nächste Karte der neuen Spiele */
 function get(typ){
@@ -329,7 +335,7 @@ const ACT={
  open:()=>{S.ph.open=true;render()},
  shut:()=>{S.ph.open=false;if(++S.ph.i>=S.card.order.length)S.ph={s:'talk'};render(true)},
  solve:()=>{S.ph={s:'done'};render(true)},
- light:()=>{const end=Date.now()+ZUENDZEIT(S.pl.length);S.ph={s:'run'};render();beep(900,.05);let n=0;stop();
+ light:()=>{const end=Date.now()+ZUENDZEIT(S.nur?5:S.pl.length);S.ph={s:'run'};render();beep(900,.05);let n=0;stop();
    timer=setInterval(()=>{if(Date.now()>=end){stop();S.ph={s:'done'};beep(70,1.1,'sawtooth',.35);navigator.vibrate?.(600);render(true)}else if(++n%2===0)beep(n%4?900:700,.05)},300)},
  go:()=>{S.ph={s:'run',ok:0,left:60};S.card.word=get('stirn');render();beep(700,.1);stop();const end=Date.now()+60000;
    timer=setInterval(()=>{const l=Math.ceil((end-Date.now())/1000);if(l===S.ph.left)return;S.ph.left=l;if(l<=0){stop();S.ph={s:'done',ok:S.ph.ok};beep(180,.8,'sawtooth',.2);navigator.vibrate?.(400);render(true)}else{if(l<=5)beep(900,.06);$('src').textContent=`noch ${l} s`}},200)},
@@ -360,6 +366,7 @@ function view(c){
   return {};
 }
 function draw(){
+  if(S.nur)return fromStock('nie');
   if(!S.plan.length)S.plan=[...pick(PATTERNS)];
   let typ=S.plan.shift(); if(typ==='regel'&&S.rule)typ='nie';
   let i=S.queue.findIndex(q=>q.typ===typ);
@@ -367,6 +374,7 @@ function draw(){
   return i<0?fromStock(typ):S.queue.splice(i,1)[0];
 }
 function fill(c,who){
+  if(S.nur){S.used.push(c.text);S.used=S.used.slice(-900);return {...c,show:c.text}}
   let a=who; const order=shuffle(S.pl).sort((x,y)=>(x.t||0)-(y.t||0));
   if(!a)a=order[0]; const b=order.find(p=>p!==a);
   if(!who&&c.text.includes('{A}'))a.t=(a.t||0)+1;
@@ -408,10 +416,11 @@ function render(anim){
     $('sNames').hidden=step!=='names';$('sGames').hidden=step!=='games';
     $('names').innerHTML=S.pl.map((p,i)=>face(p,i,1)).join('');
     $('need').textContent=S.pl.length<2?'Mindestens zwei Leute.':`${S.pl.length} spielen mit. Zum Entfernen antippen.`;
-    $('crew').innerHTML='<button class="face add" aria-label="Leute ändern"><i>+</i><span>Ändern</span></button>'+S.pl.map((p,i)=>face(p,i)).join('');
+    $('crew').innerHTML=`<button class="face add" aria-label="Leute ändern"><i>+</i><span>${S.nur?'Namen':'Ändern'}</span></button>`+(S.nur?'':S.pl.map((p,i)=>face(p,i)).join(''));
     $('games').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="tile" data-g="${k}" style="--c:${SPIELE[k].c}">${SPIELE[k].i}<b>${g.n}</b></button>`).join('');
     const c=SPIELE[S.game].c;$('gname').textContent=GAMES[S.game].n;$('gbadge').innerHTML=SPIELE[S.game].i;$('pGame').style.setProperty('--c',c);
-    $('grules').innerHTML=REGELN[S.game].map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('');
+    const fehlt=S.nur&&NUR[S.game]===undefined;$('start').textContent=fehlt?'Erst Namen eintragen':'Los geht’s';
+    $('grules').innerHTML=(S.nur&&S.game==='nie'?['Einer liest die Frage vor.',NUR.nie,'Auf „Weiter“ tippen, nächste Frage.']:REGELN[S.game]).map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('');
     const w=STUFENWAHL(S.game,S.lv);$('ltext').textContent=w.text;
     $('levels').innerHTML=w.knoepfe.map(([v,l,an])=>`<button data-i="${v}" class="${v===3?'hot':''}" aria-pressed="${an}">${l}</button>`).join('');
   }
@@ -423,12 +432,12 @@ function render(anim){
     $('btns').hidden=!v.btns;$('btns').innerHTML=(v.btns||[]).map(b=>`<button data-a="${b[0]}">${b[1]}</button>`).join('');
     $('pic').hidden=!v.pic;$('pic').innerHTML=v.pic?BOMB:'';$('pic').className=v.pic===2?'run':'';
     $('playtable').hidden=!!v.lock;$('card').className=v.lock?'full':'';$('text').className='big'+($('text').textContent.length>16?' many':'');
-    $('hint').textContent=waiting?'Falls Claude um Erlaubnis fragt, bitte zustimmen.':v.hint||k.h;
+    $('hint').textContent=waiting?'Falls Claude um Erlaubnis fragt, bitte zustimmen.':S.nur?(c.typ==='bombe'?(S.ph.s==='done'?'Wer das Handy gerade in der Hand hat, trinkt.':v.hint):NUR[c.typ]):v.hint||k.h;
     $('next').textContent=waiting?'Ohne Warten starten':'Weiter';
     $('skip').disabled=waiting; $('prev').disabled=waiting||!S.hist.length;
     $('skip').style.opacity=waiting?.45:1; $('prev').style.opacity=$('prev').disabled?.45:1;
     const ru=S.rule&&S.game==='nie';$('rule').hidden=!ru; if(ru)$('rule').textContent=`Tischregel, noch ${S.rule.left} ${S.rule.left===1?'Karte':'Karten'}: ${S.rule.text}`;
-    glasses(); showAi();
+    $('glasses').hidden=!!S.nur;$('toEnd').hidden=!!S.nur;glasses(); showAi();
     if(anim){const e=$('card');e.style.animation='none';e.offsetWidth;e.style.animation=''}
   }
   if(S.view==='end'){
@@ -449,7 +458,8 @@ $('names').onclick=e=>{const b=e.target.closest('button');if(b){S.pl=S.pl.filter
 const fresh=()=>{stopAi();S.queue=[];S.qs={}};
 $('games').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g!==S.game){S.game=b.dataset.g;S.card=null;S.ph=null;S.marks=[]}render();open_('game')};
 $('crew').onclick=()=>{step='names';render();scrollTo(0,0)};
-$('toGames').onclick=()=>{if($('name').value.trim())addName();if(S.pl.length<2){$('need').textContent='Tragt erst mindestens zwei Namen ein.';$('need').style.cssText='font-weight:700;color:#ffd23f;font-size:18px';$('name').focus();return}$('need').style.cssText='';step='games';render();scrollTo(0,0)};
+$('toGames').onclick=()=>{if($('name').value.trim())addName();if(S.pl.length<2){$('need').textContent='Tragt erst mindestens zwei Namen ein.';$('need').style.cssText='font-weight:700;color:#ffd23f;font-size:18px';$('name').focus();return}$('need').style.cssText='';S.nur=false;step='games';render();scrollTo(0,0)};
+$('ohne').onclick=()=>{S.nur=true;S.rule=null;S.forced=[];S.marks=[];$('need').style.cssText='';step='games';render();scrollTo(0,0)};
 $('menu').onclick=()=>open_('menu');
 $('back').onclick=()=>{if(canBack())goBack();else location.href='./'};
 addEventListener('popstate',()=>{guarded=false;if(canBack()){goBack();guard()}});
@@ -467,6 +477,7 @@ $('t18').textContent=FRAGE18.titel;$('p18').textContent=FRAGE18.text;
 $('topic').onchange=()=>{const t=$('topic').value.trim();if(t!==S.topic){S.topic=t;fresh();store()}};
 $('start').onclick=()=>{
   open_('');
+  if(S.nur&&NUR[S.game]===undefined){step='names';render();$('name').focus();return}
   S.view='play'; S.hist=[]; S.forced=S.forced.filter(i=>S.pl.some(p=>p.id===i));
   if(ai.state!=='busy')ai={state:'idle',until:0};
   deal();
@@ -495,9 +506,9 @@ tick();setInterval(tick,1000);
 
 function boot(d){
   if(d&&Array.isArray(d.pl))S={...S,...d};
-  if(S.view==='play'&&(!S.card||S.pl.length<2))S.view='setup';
+  if(S.view==='play'&&(!S.card||S.pl.length<2&&!S.nur))S.view='setup';
   if(!GAMES[S.game])S.game='nie';
-  step=S.pl.length>1?'games':'names';
+  step=S.nur||S.pl.length>1?'games':'names';
   if(S.ph?.s==='run')S.ph={s:'ready',ok:0};
   render();
 }
