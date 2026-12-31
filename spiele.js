@@ -12,6 +12,8 @@ window.SPIELE = {
   wop: {n: 'Wahrheit oder Pflicht', c: '#ff9fbd', i: v(`<path d="M4 8h34v23H20l-9 8v-8H4z" fill="${P}"/><path d="M24 24h32v22h-6v8l-9-8H24z" fill="${R}"/><path d="M41 28l-6 9h5l-1 6 7-9h-5z" fill="${Y}"/><path d="M11 16h20M11 23h9" stroke="${I}" stroke-width="3" stroke-linecap="round"/>`)},
   stirn: {n: 'Begriffe raten', c: '#9fe870', i: v(`<circle cx="30" cy="35" r="21" fill="${P}"/><path d="M8 11h44v17H8z" fill="${I}"/><path d="M13 16h34v7H13z" fill="${Y}"/><circle cx="22" cy="37" r="3" fill="${I}"/><circle cx="38" cy="37" r="3" fill="${I}"/><path d="M22 45c5 5 11 5 16 0" fill="none" stroke="${I}" stroke-width="3" stroke-linecap="round"/>`)}
 };
+/* Zündzeit der Bombe in ms: kleine Runden (2 bis 4) kurz, größere länger, ab 10 Leuten gleich */
+window.ZUENDZEIT = leute => { const n = Math.min(10, Math.max(2, leute)), [min, plus] = n < 5 ? [4 + 2 * n, 6 + 2 * n] : [3 + 3 * n, 5 + 3 * n]; return (min + Math.random() * plus) * 1000; };
 window.STUFEN = ['Familie', 'Party', 'Frech'];
 window.STUFENTEXT = ['Für alle am Tisch, auch Kinder.', 'Lustig und peinlich, für Erwachsene.', 'Flirten und Geheimnisse, nur für Erwachsene.'];
 const s = x => `<svg viewBox="0 0 24 24" aria-hidden="true">${x}</svg>`;

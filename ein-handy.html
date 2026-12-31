@@ -133,7 +133,7 @@ main{flex:1;display:flex;flex-direction:column}
   </div></div>
 </div>
 <script src="karten.js?v=3"></script>
-<script src="spiele.js?v=3"></script>
+<script src="spiele.js?v=4"></script>
 <script>
 {
 const $=i=>document.getElementById(i), pick=a=>a[Math.random()*a.length|0];
@@ -327,7 +327,7 @@ const ACT={
  open:()=>{S.ph.open=true;render()},
  shut:()=>{S.ph.open=false;if(++S.ph.i>=S.card.order.length)S.ph={s:'talk'};render(true)},
  solve:()=>{S.ph={s:'done'};render(true)},
- light:()=>{const end=Date.now()+15000+Math.random()*35000;S.ph={s:'run'};render();beep(900,.05);let n=0;stop();
+ light:()=>{const end=Date.now()+ZUENDZEIT(S.pl.length);S.ph={s:'run'};render();beep(900,.05);let n=0;stop();
    timer=setInterval(()=>{if(Date.now()>=end){stop();S.ph={s:'done'};beep(70,1.1,'sawtooth',.35);navigator.vibrate?.(600);render(true)}else if(++n%2===0)beep(n%4?900:700,.05)},300)},
  go:()=>{S.ph={s:'run',ok:0,left:60};S.card.word=get('stirn');render();beep(700,.1);stop();const end=Date.now()+60000;
    timer=setInterval(()=>{const l=Math.ceil((end-Date.now())/1000);if(l===S.ph.left)return;S.ph.left=l;if(l<=0){stop();S.ph={s:'done',ok:S.ph.ok};beep(180,.8,'sawtooth',.2);navigator.vibrate?.(400);render(true)}else{if(l<=5)beep(900,.06);$('src').textContent=`noch ${l} s`}},200)},
