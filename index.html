@@ -57,7 +57,7 @@ main{flex:1;display:flex;flex-direction:column}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#ffffff1c;border-radius:99px;padding:5px}
 .seg button{background:none;padding:8px}
 .seg [aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}
-.bar{position:sticky;bottom:0;padding-block:14px max(16px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 26%)}
+.bar{position:sticky;bottom:0;padding-block:14px max(16px,env(safe-area-inset-bottom));background:#2b1b25;border-radius:28px 28px 0 0}
 /* Runde */
 .card{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding-block:14px 26px;animation:in .3s ease-out}
 @keyframes in{from{transform:translateY(26px)}}
@@ -107,10 +107,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rid=n=>{let s='';while(s.length<n)s+=pick('ABCDEFGHJKLMNPQRSTUVWXYZ');return s};
 const COL=['#ff8a78','#46e6d6','#ffd23f','#c9b6ff','#ff9fbd','#9fe870','#7fc4ff','#ffb35c'];
 const GAMES={
- mix:{n:'Bunt gemischt',d:'Drei Spiele im Wechsel, ideal zum Essen',c:'#ff5a45',min:3},
+ mix:{n:'Bunt gemischt',d:'Drei Spiele im Wechsel, ideal zum Essen',c:'#ff5a45',min:2},
  nie:{n:'Ich hab noch nie',d:'Geheim tippen, dann wird aufgedeckt',c:'#fff7ee',min:2},
  eod:{n:'Entweder oder',d:'Die Minderheit trinkt',c:'#c9b6ff',min:3},
- wer:{n:'Wer am ehesten?',d:'Alle stimmen ab',c:'#46e6d6',min:3},
+ wer:{n:'Wer am ehesten?',d:'Alle stimmen ab',c:'#46e6d6',min:2},
  imp:{n:'Hochstapler',d:'Einer kennt das Wort nicht',c:'#ff8a78',min:3},
  bombe:{n:'Tickende Bombe',d:'Antworten und weiterwerfen',c:'#ffd23f',min:2},
  wop:{n:'Wahrheit oder Pflicht',d:'Der Klassiker',c:'#ff9fbd',min:2}};
@@ -209,7 +209,7 @@ function cardOf(typ){
 }
 function nextCard(){
   clearTimeout(bombT);clearTimeout(revealT);H.v={};pend=null;menuOpen=false;
-  let t=G.game;if(t==='mix'){const l=['nie','nie','wer','eod'].filter(x=>x==='nie'||x!==H.last);t=H.last==='nie'&&Math.random()<.6?pick(['wer','eod']):pick(l);H.last=t}
+  let t=G.game;if(t==='mix'){const two=G.players.filter(p=>p.on).length<3,o=two?['wer']:['wer','eod'],l=['nie','nie',...o].filter(x=>x==='nie'||x!==H.last);t=H.last==='nie'&&Math.random()<.6?pick(o):pick(l);H.last=t}
   Object.assign(G,{n:G.n+1,k:0,ph:'q',done:{},res:null,holder:null,imp:null,turn:null,first:null});
   const on=G.players.filter(p=>p.on);
   if(t==='wop'){const m=Math.min(...on.map(p=>p.t||0)),p=pick(on.filter(p=>(p.t||0)===m));p.t=(p.t||0)+1;G.turn=p.id;G.card={typ:'wop'}}
@@ -271,7 +271,7 @@ function vLobby(){
   <div><h2>${on===1?'Noch niemand da':on+' sind dabei'}</h2><p style="margin:4px 0 12px">Zum Entfernen antippen.</p>${chips(true)}</div>
   <div><h2 style="margin-bottom:12px">Was spielt ihr?</h2><div class="tiles">${Object.entries(GAMES).map(([k,x])=>`<button data-a="game:${k}" class="${k==='mix'?'wide':''}" style="--c:${x.c}" aria-pressed="${k===G.game}"><b>${x.n}</b><span>${x.d}</span></button>`).join('')}</div></div>
   <div><h2 style="margin-bottom:12px">Wie frech?</h2><div class="seg">${LV.map((l,i)=>`<button data-a="lv:${i}" aria-pressed="${i===G.lv}">${l}</button>`).join('')}</div><p class="note" style="margin-top:8px">${['Für alle am Tisch, auch Kinder.','Lustig und peinlich, für Erwachsene.','Flirten und Geheimnisse, nur für Erwachsene.'][G.lv]}</p></div></div>
-  <div class="bar"><div class="pad">${btn('start',few?`Ab ${g.min} Handys geht’s los`:`${g.n} starten`,'cta',few?'disabled':'')}</div></div>`;
+  <div class="bar"><div class="pad">${few?`<p id="few" role="status" style="text-align:center;margin-bottom:10px;font-weight:700">${on===1?'Bisher ist nur dein Handy dabei.':`${on} Handys sind dabei.`} ${g.n} geht ab ${g.min}.</p>`+btn('invite','Gäste einladen','cta'):btn('start',`${g.n} starten`,'cta')}${on===1?'<p style="text-align:center;margin-top:10px"><a href="https://claude.ai/artifact/9Da4JzvkTvRBFhCoBTcg1p" style="color:inherit">Nur ein Handy? Hier geht’s zur Version zum Herumreichen</a></p>':''}</div></div>`;
 }
 function vMenu(){return `<div class="stack pad"><h1>Menü</h1>${btn('lobby','Spiel oder Stufe wechseln','cta')}${btn('end','Endstand zeigen')}<div><h2>Noch jemand dazu?</h2><p style="margin:4px 0 12px">Neue Gäste können jederzeit einsteigen.</p><div class="join"><div>${qrSvg()}</div><div class="huge code">${esc(me.code)}</div></div></div>${chips(true)}${btn('close','Runde ganz beenden')}</div>`}
 function vEnd(){
@@ -322,13 +322,14 @@ const DO={
 const HOST={
  game(v){G.game=v;changed()}, lv(v){G.lv=+v;changed()},
  kick(v){G.players=G.players.filter(p=>p.id!==v);G.kicked.push(v);if([G.holder,G.turn,G.imp].includes(v)&&!['lobby','end','r'].includes(G.ph))nextCard();else{changed();check()}},
- start(){nextCard()}, next(){nextCard()}, reveal(){reveal()},
+ start(){if(G.players.filter(p=>p.on).length>=GAMES[G.game].min)nextCard()},
+ async invite(_,b){const d={title:'Silvester-Spiel',text:'Spiel mit! Code: '+me.code,url:link()};if(navigator.share){try{await navigator.share(d)}catch{}}else DO.copy(_,b)}, next(){nextCard()}, reveal(){reveal()},
  vote(){G.ph='v';G.done={};H.v={};changed()}, ignite(){ignite()},
  lobby(){menuOpen=false;clearTimeout(bombT);clearTimeout(revealT);G.ph='lobby';G.done={};changed()},
  end(){menuOpen=false;clearTimeout(bombT);G.ph='end';G.done={};changed()},
  zero(){G.players.forEach(p=>{p.s=0;p.t=0});G.ph='lobby';changed()},
  close(){G.ph='end';push();leave()}};
-main.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const i=b.dataset.a.indexOf(':'),a=i<0?b.dataset.a:b.dataset.a.slice(0,i),v=i<0?'':b.dataset.a.slice(i+1);if(DO[a])DO[a](v,b);else if(host()&&HOST[a])HOST[a](v)});
+main.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const i=b.dataset.a.indexOf(':'),a=i<0?b.dataset.a:b.dataset.a.slice(0,i),v=i<0?'':b.dataset.a.slice(i+1);if(DO[a])DO[a](v,b);else if(host()&&HOST[a])HOST[a](v,b)});
 main.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input'))main.querySelector(e.target.id==='code'?'[data-a=join]':'.cta').click()});
 let sure=0;$('menu').onclick=()=>{if(host()){menuOpen=!menuOpen;draw();scrollTo(0,0)}else if(Date.now()-sure<3000)leave();else{sure=Date.now();$('menu').textContent='Wirklich?'}};
 
