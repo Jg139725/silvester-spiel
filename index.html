@@ -67,14 +67,14 @@ main{flex:1;display:flex;flex-direction:column}
 @media(max-width:340px){.join{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
 <div id="app"><header class="top"><button id="back" class="round" data-a="back" aria-label="Zurück" hidden></button><span id="clock"></span><span id="net" role="status" hidden>Verbinde …</span><button id="menu" class="round" data-a="menu" aria-label="Menü" hidden></button></header><main id="main"></main><div id="sheet" hidden></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
-<script src="karten.js?v=4"></script>
-<script src="spiele.js?v=5"></script>
+<script src="karten.js?v=5"></script>
+<script src="spiele.js?v=6"></script>
 <script>
 {
 /* Aufbau: Das Handy des Gastgebers hält den Spielstand G und schickt ihn an alle.
@@ -184,7 +184,7 @@ function reveal(){
   changed();
 }
 function cardOf(typ){
-  const all=KARTEN[typ].filter(c=>c[0]<=G.lv),used=H.used[typ]??=[];let f=all.filter(c=>!used.includes(c[1]));
+  const all=PASSEND(KARTEN[typ],G.lv),used=H.used[typ]??=[];let f=all.filter(c=>!used.includes(c[1]));
   if(!f.length){H.used[typ]=[];f=all}
   /* Ab „Party“ kommen die frechen Karten doppelt so oft */
   const c=pick(f.concat(f.filter(x=>x[0]&&x[0]===G.lv)));H.used[typ].push(c[1]);
@@ -254,7 +254,7 @@ const here=()=>location.pathname+location.search+(me.role?'#'+me.code:hash?'#'+h
 function guard(){if(!guarded&&canBack()){guarded=true;history.pushState(null,'',here())}}
 addEventListener('popstate',()=>{guarded=false;history.replaceState(null,'',here());if(canBack()){goBack();guard()}});
 function drawSheet(){
-  if(sheet&&(!G||sheet==='game'&&(!host()||G.ph!=='lobby')))sheet='';
+  if(sheet&&(!G||['game','ab18'].includes(sheet)&&(!host()||G.ph!=='lobby')))sheet='';
   const h=sheet?vSheet():'',box=$('sheet'),was=!box.hidden;
   if(h===shtml)return; shtml=h; box.hidden=!h; document.documentElement.classList.toggle('locked',!!h);
   if(!h){box.innerHTML='';opener?.isConnected&&opener.focus({preventScroll:true});return}
@@ -291,7 +291,8 @@ function vEnd(){
 const head=(t,b='')=>`<div class="phead">${b}<h2>${t}</h2><button class="round" data-a="shut" aria-label="Schließen">${ICON.zu}</button></div>`;
 const item=(a,i,t,c='')=>`<button data-a="${a}" class="${c}">${ICON[i]}<span>${t}</span></button>`;
 function vSheet(){
-  if(sheet==='game'){const g=GAMES[G.game],n=active();return head(g.n,`<span class="badge" style="--c:${g.c}">${g.i}</span>`)+`<ol class="rules" style="--c:${g.c}">${g.r.map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol>${['bombe','imp','stirn'].includes(G.game)?'':`<div><div class="seg3" role="group" aria-label="Stufe">${STUFEN.map((l,i)=>btn('lv:'+i,l,'',`aria-pressed="${i===G.lv}"`)).join('')}</div><p class="fine" style="margin-top:8px">${STUFENTEXT[G.lv]}</p></div>`}${n<g.min?`<p style="font-weight:700" role="status">Es fehlt noch mindestens ein zweites Handy.</p>${btn('sheet:invite','Leute einladen','main-btn')}`:btn('start','Los geht’s','main-btn')}`}
+  if(sheet==='game'){const g=GAMES[G.game],n=active(),w=STUFENWAHL(G.game,G.lv);return head(g.n,`<span class="badge" style="--c:${g.c}">${g.i}</span>`)+`<ol class="rules" style="--c:${g.c}">${g.r.map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol><div><div class="seg3" role="group" aria-label="Stufe">${w.knoepfe.map(([v,l,an])=>btn('lv:'+v,l,v===3?'hot':'',`aria-pressed="${an}"`)).join('')}</div><p class="fine" style="margin-top:8px">${w.text}</p></div>${n<g.min?`<p style="font-weight:700" role="status">Es fehlt noch mindestens ein zweites Handy.</p>${btn('sheet:invite','Leute einladen','main-btn')}`:btn('start','Los geht’s','main-btn')}`}
+  if(sheet==='ab18')return head(FRAGE18.titel)+`<p>${FRAGE18.text}</p>`+btn('ja18','Ja, alle über 18','main-btn')+btn('sheet:game','Nein, zurück','text-btn');
   if(sheet==='invite')return head('Leute einladen')+qrBox()+btn('invite','Link verschicken')+crew(true)+(host()&&G.players.length>1?'<p class="fine">Zum Entfernen antippen.</p>':'');
   if(sheet==='score')return head('Punktestand')+ranking();
   if(sheet==='leave')return head(host()?'Abend beenden?':'Runde verlassen?')+`<p>${host()?'Alle sehen dann den Endstand. Ihr könnt danach trotzdem weiterspielen.':'Mit dem Code kommst du jederzeit wieder rein.'}</p>`+btn(host()?'end':'leave',host()?'Endstand zeigen':'Verlassen','main-btn')+btn('shut','Weiterspielen','text-btn');
@@ -346,8 +347,10 @@ const DO={
  async copy(_,b){try{await navigator.clipboard.writeText(link());b.textContent='Kopiert!'}catch{b.textContent=link()}},
  async invite(_,b){const d={title:'Silvester-Spiel',text:'Spiel mit! Code: '+me.code,url:link()};if(navigator.share){try{await navigator.share(d)}catch{}}else DO.copy(_,b)},
  act(v){act(v)}, peek(){peek=!peek;draw()}};
+let ab18=false,zuvor=1;
 const HOST={
- game(v){G.game=v;sheet='game';changed()}, lv(v){G.lv=+v;changed()},
+ game(v){G.game=v;sheet='game';changed()}, lv(v){if(v==='n')v=G.lv<3?G.lv:zuvor;if(+v===3&&!ab18){sheet='ab18';return draw()}if(+v<3)zuvor=+v;G.lv=+v;changed()},
+ ja18(){ab18=true;sheet='game';G.lv=3;changed()},
  kick(v){G.players=G.players.filter(p=>p.id!==v);G.kicked.push(v);if([G.holder,G.turn,G.imp].includes(v)&&!['lobby','end','r'].includes(G.ph))nextCard();else{changed();check()}},
  start(){if(G.players.filter(p=>p.on).length>=GAMES[G.game].min)nextCard()},
   next(){nextCard()}, reveal(){reveal()},

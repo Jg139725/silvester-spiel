@@ -14,8 +14,13 @@ window.SPIELE = {
 };
 /* Zündzeit der Bombe in ms: kleine Runden (2 bis 4) kurz, größere länger, ab 10 Leuten gleich */
 window.ZUENDZEIT = leute => { const n = Math.min(10, Math.max(2, leute)), [min, plus] = n < 5 ? [4 + 2 * n, 6 + 2 * n] : [3 + 3 * n, 5 + 3 * n]; return (min + Math.random() * plus) * 1000; };
-window.STUFEN = ['Familie', 'Party', 'Frech'];
-window.STUFENTEXT = ['Für alle am Tisch, auch Kinder.', 'Lustig und peinlich, für Erwachsene.', 'Flirten und Geheimnisse, nur für Erwachsene.'];
+window.STUFEN = ['Familie', 'Party', 'Frech', 'Spicy'];
+window.STUFENTEXT = ['Für alle am Tisch, auch Kinder.', 'Lustig und peinlich, für Erwachsene.', 'Flirten und Geheimnisse, nur für Erwachsene.', 'Ab 18! Es geht um Sex. Wer passen will, passt.'];
+/* Bombe, Imposter und Begriffe raten kennen nur Normal und Spicy. „n“ heißt: Spicy wieder aus. */
+window.STUFENWAHL = (spiel, lv) => ['bombe', 'imp', 'stirn'].includes(spiel)
+  ? {knoepfe: [['n', 'Normal', lv < 3], [3, 'Spicy', lv === 3]], text: lv === 3 ? STUFENTEXT[3] : 'Für alle am Tisch, auch Kinder.'}
+  : {knoepfe: STUFEN.map((l, i) => [i, l, i === lv]), text: STUFENTEXT[lv]};
+window.FRAGE18 = {titel: 'Sind alle über 18?', text: 'Bei Spicy geht es offen um Sex. Spielt das nur, wenn alle am Tisch volljährig sind und Lust darauf haben. Niemand muss antworten oder mitmachen: Wer nicht will, trinkt einfach.'};
 const s = x => `<svg viewBox="0 0 24 24" aria-hidden="true">${x}</svg>`;
 window.ICON = {
   menu: s('<path d="M4 7h16M4 12h16M4 17h16"/>'), zu: s('<path d="M6 6l12 12M18 6L6 18"/>'), back: s('<path d="M15 5l-7 7 7 7"/>'),
