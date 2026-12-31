@@ -237,6 +237,107 @@ Vornamen mit M
 Dinge aus dem Baumarkt
 Tanzstile
 Was man auf dem ersten Date nicht sagt`),
+stirn: zeilen(0, `
+Pinguin
+Raclette
+Feuerwerk
+Zahnarzt
+Schneeballschlacht
+Staubsauger
+Superman
+Giraffe
+Dinner for One
+Karaoke
+Oma
+Achterbahn
+Weihnachtsmann
+Selfie
+Känguru
+Angela Merkel
+Seiltänzer
+Popcorn
+Skifahren
+Harry Potter
+Föhn
+Bademeister
+Krokodil
+Yoga
+Sektkorken
+Titanic
+Hexe
+Fußballtrainer
+Schlagzeug
+Kaktus
+Muskelkater
+Vampir
+Einkaufswagen
+Tango
+Mücke
+Bleigießen
+Faultier
+Bohrmaschine
+Micky Maus
+Zahnbürste
+Elvis Presley
+Kettensäge
+Luftballon
+Oktopus
+Bügeleisen
+Astronaut
+Spaghetti
+Darth Vader
+Zauberer
+Trampolin
+Schlafwandler
+Döner
+James Bond
+Wackelpudding
+Rasenmäher
+Papagei
+Polizist
+Surfen
+Schnuller
+Dracula
+Gartenzwerg
+Kaugummi
+Heiratsantrag
+Schluckauf
+Roboter
+Elefant
+Tauziehen
+Pippi Langstrumpf
+Toilettenpapier
+Schaukelstuhl
+Boxkampf
+Gummibärchen
+Frankenstein
+Regenwurm
+Friseur
+Spongebob
+Fahrradpumpe
+Kuckucksuhr
+Sonnenbrand
+Breakdance
+Hamster
+Schwiegermutter
+Fahrprüfung
+Mundharmonika
+Eiskunstlauf
+Schnarchen
+Asterix
+Lagerfeuer
+Zwiebel schneiden
+Pantoffeln
+Flamingo
+Parkplatzsuche
+Glühwein
+Schneeschippen
+Taucher
+Wecker
+Michael Jackson
+Hängematte
+Biene
+Stau`),
 wahrheit: [
 ...zeilen(0, `
 Was war dein schönster Moment in diesem Jahr?

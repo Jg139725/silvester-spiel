@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Silvester-Spiel</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="theme-color" content="#150810">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Outfit:wght@400;500;700&display=swap">
+<style>
+:root{--night:#150810;--ink:#150810;--paper:#fff7ee;--soft:#ffffff1c;--bg:#150810;--gold:#ffcf4a;--aqua:#4fe3d3}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--night);color:var(--paper);font:500 17px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;line-height:.96;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:46px;border-radius:99px;padding:8px 18px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
+#app{position:relative;isolation:isolate;min-height:100%;display:flex;flex-direction:column;background:var(--bg)}
+#app.on header{color:var(--ink)}#app.on header button{background:var(--ink);color:var(--paper)}#app:not(.home) #sky{display:none}
+#sky{position:absolute;inset:0 0 auto;width:100%;height:min(560px,75vh);z-index:-1;pointer-events:none}
+header{display:flex;align-items:center;gap:8px;padding:12px max(16px,4vw)}
+#clock{margin-right:auto;font-weight:700;font-variant-numeric:tabular-nums}
+#clock,header button{white-space:nowrap}header button{background:var(--soft)}
+main{flex:1;display:flex;flex-direction:column}
+.go{background:var(--paper);color:var(--ink);font-weight:700;font-size:19px;min-height:56px}
+.go:disabled{opacity:.45;cursor:not-allowed}
+/* Start */
+#setup{flex:1;display:flex;flex-direction:column}
+#setup h1{font-size:clamp(60px,19vw,140px);padding:clamp(50px,11vh,120px) max(16px,4vw) clamp(24px,5vh,56px);text-align:center}
+.table{background:var(--ink);flex:1;padding:24px max(16px,4vw) 32px}
+#multi{display:block;background:#ff5a45;color:var(--ink);border-radius:24px;padding:18px;text-decoration:none;line-height:1.3}
+#multi b{display:block;font:900 34px/1 "Big Shoulders Display",Impact,sans-serif;margin-bottom:6px}
+.form{max-width:680px;margin:auto;display:grid;gap:22px}
+.form h2{font-size:32px;margin-bottom:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.form input{flex:1;width:100%;min-height:54px;border:0;border-radius:18px;padding:8px 16px;background:var(--paper);color:var(--ink)}
+.form input::placeholder{color:#7d5560}
+.dark{background:var(--soft)}
+#names{margin-top:10px}
+#names button{background:var(--paper);color:var(--ink)}
+#levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#levels button{background:var(--soft);border-radius:20px;padding:12px 8px;line-height:1.25}
+#levels b{display:block;font-size:18px}
+#levels small{font-size:14px}
+#levels [aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.note{font-size:15px;margin:8px 0 0}
+/* Spiel */
+#play{flex:1;display:flex;flex-direction:column}
+#stage{flex:1;display:grid;place-items:center;padding:8px max(16px,4vw) 26px}
+#card{width:min(680px,100%);min-height:clamp(260px,42vh,420px);color:var(--ink);padding:6px 4px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;animation:deal .32s ease-out}
+@keyframes deal{from{transform:translateY(26px)}}
+#kind{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+#src{font-weight:500;font-size:14px;text-align:right}
+#text{font-size:clamp(40px,12vw,84px);line-height:.96;overflow-wrap:break-word;hyphens:auto}
+#hint{margin:0}
+#rule{width:min(680px,100%);margin-bottom:12px;background:var(--ink);color:var(--paper);border-radius:18px;padding:10px 16px;font-size:16px}
+#glasses{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:4px;max-width:900px;margin:0 auto 14px}
+#glasses button{background:none;padding:0 2px 6px;text-align:center;font-weight:700;font-size:15px;line-height:1.2;border-radius:18px}
+#glasses span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:9px;padding:3px 5px}
+#glasses svg{display:block;margin:auto;height:112px;transition:transform .2s}
+#glasses .liq{transition:transform .35s}
+#glasses [aria-pressed=true] svg{transform:rotate(-14deg) translateY(-6px)}
+#glasses [aria-pressed=true] span{background:var(--paper);color:var(--ink)}
+#glasses button:disabled{cursor:default}
+#playtable{flex:none;padding-top:20px;padding-bottom:20px;border-radius:32px 32px 0 0}
+.acts{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;max-width:680px;margin:auto}
+.acts .plain{background:var(--soft)}
+#ai{max-width:680px;margin:12px auto 0;font-size:15px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
+#ai button{background:var(--soft)}
+#games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#games button{background:var(--c);color:var(--ink);text-align:left;padding:12px;display:flex;flex-direction:column;gap:4px;line-height:1.25;border-radius:24px;padding:16px}
+#games svg{width:52px;height:52px}
+#games b{font:900 27px/.98 "Big Shoulders Display",Impact,sans-serif}
+#games small{font-size:14px}
+#games [aria-pressed=true]{outline:4px solid var(--paper);outline-offset:3px}
+#pic{display:grid;place-items:center}
+#pic svg{width:130px;height:130px}
+#pic.run svg{animation:shake .25s infinite alternate}
+@keyframes shake{from{transform:rotate(-5deg)}to{transform:rotate(5deg) scale(1.05)}}
+#btns{display:flex;gap:10px;flex-wrap:wrap}
+#btns button{flex:1 1 130px;background:var(--ink);color:var(--paper);font-weight:700;font-size:19px;min-height:62px}
+.full{min-height:min(74vh,680px)!important}.full #text{font-size:clamp(50px,16vw,120px)}.full #text.many{font-size:clamp(40px,12vw,84px)}.full #hint{font-size:19px}.full #btns button{min-height:84px;font-size:22px}
+.opt{display:block;background:#ffffff80;border-radius:16px;padding:14px 16px;font-size:.78em}
+.or{display:block;text-align:center;font:700 17px Outfit,sans-serif;padding:8px}
+/* Ende */
+#end{padding:20px max(16px,4vw) 40px;width:min(720px,100%);margin:auto}
+#end h2{font-size:clamp(50px,15vw,100px);margin-bottom:20px;text-align:center}
+#rank{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:8px}
+#rank li{position:relative;background:var(--soft);border-radius:18px;overflow:hidden;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;isolation:isolate}
+#rank i{position:absolute;inset:0 auto 0 0;background:#ff5a45;z-index:-1}
+#rank small{display:block;font-size:15px}
+#rank .big{font-size:28px;align-self:center}
+@media(max-width:480px){#glasses{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:2px;margin-top:0}#glasses svg{height:94px}#glasses button{font-size:14px;padding-inline:0}#glasses span{padding-inline:2px}header{gap:6px}header button{padding-inline:12px}#stage{padding-bottom:20px}.acts button{padding-inline:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <svg id="sky" viewBox="0 0 800 560" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
+  <header>
+    <span id="clock"></span>
+    <button id="toSetup" hidden>Spiele</button>
+    <button id="toEnd" hidden>Endstand</button>
+  </header>
+  <main>
+    <section id="setup">
+      <h1 id="gname">Ich hab noch nie</h1>
+      <div class="table"><div class="form">
+        <a id="multi" href="./"><b>Lieber jeder mit eigenem Handy?</b>Hier geht es zurück zum Start.</a>
+        <div>
+          <h2>Was spielen wir?</h2>
+          <div id="games"></div>
+          <p class="note">Ihr könnt jederzeit wechseln, der Punktestand läuft weiter.</p>
+        </div>
+        <div>
+          <h2>Wer sitzt am Tisch?</h2>
+          <form id="add" class="row"><input id="name" maxlength="14" placeholder="Name eingeben" aria-label="Name" autocomplete="off" enterkeyhint="done"><button class="dark">Dazu</button></form>
+          <div id="names" class="row"></div>
+          <p class="note" id="need"></p>
+        </div>
+        <div>
+          <h2>Wie frech darf es werden?</h2>
+          <div id="levels"></div>
+        </div>
+        <input id="topic" hidden>
+        <button class="go" id="start">Los geht’s</button>
+        <p class="note">Ein Handy reicht für alle. Wer getroffen ist, tippt sein Glas an und nimmt einen Schluck. Wasser und Saft zählen genauso.</p>
+      </div></div>
+    </section>
+
+    <section id="play" hidden>
+      <div id="stage">
+        <div id="rule" hidden></div>
+        <article id="card" aria-live="polite">
+          <div id="kind"><span id="kname"></span><span id="src"></span></div>
+          <div id="text" class="big"></div>
+          <div id="pic" hidden></div>
+          <p id="hint"></p>
+          <div id="btns" hidden></div>
+        </article>
+      </div>
+      <div class="table" id="playtable">
+        <div id="glasses"></div>
+        <div class="acts"><button class="plain" id="back">Zurück</button><button class="plain" id="skip">Andere Karte</button><button class="go" id="next">Weiter</button></div>
+        <div id="ai" hidden><span id="aitext" role="status"></span><button id="retry" hidden>KI erneut versuchen</button></div>
+      </div>
+    </section>
+
+    <section id="end" hidden>
+      <h2>So lief euer Abend</h2>
+      <ol id="rank"></ol>
+      <div class="row"><button class="go" id="resume" style="flex:1">Weiterspielen</button><button id="reset" style="background:#ffffff1f">Gläser auf null</button></div>
+    </section>
+  </main>
+</div>
+<script src="karten.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), pick=a=>a[Math.random()*a.length|0];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const LEVELS=[
+ ['Familie','für alle am Tisch','familientauglich, auch Kinder und Großeltern spielen mit. Kein Alkohol, nichts Sexuelles, nichts Verletzendes.'],
+ ['Party','lustig und peinlich','für erwachsene Freunde: peinlich, überraschend, ehrlich. Harmlose Flirt- und Partythemen sind okay, nichts Explizites.'],
+ ['Frech','nur Erwachsene','nur für Erwachsene: frech, flirty, Dating, Exfreunde, kleine Geheimnisse. Andeutungen ja, aber keine expliziten sexuellen Beschreibungen.']];
+const KINDS={
+ nie:{n:'Ich hab noch nie',c:'#fff6ea',h:'Wer es schon gemacht hat, tippt sein Glas an.'},
+ wer:{n:'Wer am ehesten?',c:'#4fe3d3',h:'Auf drei zeigen alle auf eine Person. Die meisten Finger: Glas antippen.'},
+ aufgabe:{n:'Aufgabe',c:'#ffcf4a',h:'Gekniffen? Dann Glas antippen.'},
+ duell:{n:'Duell',c:'#ffa3b8',h:'Wer verliert, tippt sein Glas an.'},
+ regel:{n:'Neue Tischregel',c:'#d3c2ff',h:'Gilt für die nächsten fünf Karten. Wer sie bricht, tippt sein Glas an.'},
+ leer:{n:'Glas leer',c:'#ff8f7c',h:'Danach wird nachgeschenkt.'}};
+Object.assign(KINDS,{
+ wop:{n:'Wahrheit oder Pflicht',c:'#ffa3b8',h:'Du hast die Wahl.'},
+ wahrheit:{n:'Wahrheit',c:'#4fe3d3',h:'Keine Antwort? Dann Glas antippen.'},
+ pflicht:{n:'Pflicht',c:'#ffcf4a',h:'Gekniffen? Dann Glas antippen.'},
+ eod:{n:'Entweder oder',c:'#d3c2ff',h:'Auf drei: Daumen hoch für oben, Daumen runter für unten. Die Minderheit tippt ihre Gläser an.'},
+ imp:{n:'Hochstapler',c:'#ff8f7c',h:''},
+ bombe:{n:'Tickende Bombe',c:'#ffcf4a',h:''},
+ stirn:{n:'Stirnraten',c:'#4fe3d3',h:''}});
+const BOMB='<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="27" cy="36" r="19" fill="#2a0614"/><path d="M36 14l9 7-6 7-9-7z" fill="#5b1b36"/><path d="M41 17c3-8 9-8 12-5" fill="none" stroke="#7a1433" stroke-width="3"/><path d="M53 4l2 5 5 1-4 4 1 5-5-3-4 3 1-5-4-4 5-1z" fill="#ff4a3a"/><path d="M15 32c1-6 5-9 9-10" fill="none" stroke="#fff6ea" stroke-width="3" stroke-linecap="round"/></svg>';
+const ic=x=>`<svg viewBox="0 0 60 60" aria-hidden="true">${x}</svg>`;
+const GAMES={
+ nie:{n:'Ich hab noch nie',d:'mit Aufgaben, Duellen und Regeln',c:'#fff6ea',i:ic('<path d="M19 5h22c3 21 1 33-11 34C18 38 16 26 19 5z" fill="#fff"/><path d="M18 16h24c0 15-3 23-12 23s-12-8-12-23z" fill="#f2b21d"/><path d="M19 5h22c3 21 1 33-11 34C18 38 16 26 19 5zM30 39v15M20 55h20" fill="none" stroke="#2a0614" stroke-width="3" stroke-linecap="round"/>')},
+ wop:{n:'Wahrheit oder Pflicht',d:'der Klassiker',c:'#ffa3b8',i:ic('<path d="M4 8h34v23H20l-9 8v-8H4z" fill="#fff6ea"/><path d="M24 24h32v22h-6v8l-9-8H24z" fill="#c62a4a"/><path d="M41 28l-6 9h5l-1 6 7-9h-5z" fill="#ffcf4a"/><path d="M11 16h20M11 23h9" stroke="#2a0614" stroke-width="3" stroke-linecap="round"/>')},
+ eod:{n:'Entweder oder',d:'die Minderheit trinkt',c:'#d3c2ff',i:ic('<path d="M30 6v48" stroke="#2a0614" stroke-width="4" stroke-linecap="round"/><path d="M28 10H12l-8 7 8 7h16z" fill="#c62a4a"/><path d="M32 28h16l8 7-8 7H32z" fill="#fff6ea"/>')},
+ imp:{n:'Hochstapler',d:'einer kennt das Wort nicht',c:'#ff8f7c',i:ic('<path d="M17 8h26l3 20H14z" fill="#2a0614"/><path d="M4 27h52v6H4z" fill="#2a0614"/><path d="M13 33h34c0 15-7 22-17 22S13 48 13 33z" fill="#fff6ea"/><path d="M15 36h13v7H17zM32 36h13l-2 7H32z" fill="#2a0614"/><path d="M15 22h30" stroke="#c62a4a" stroke-width="5"/>')},
+ bombe:{n:'Tickende Bombe',d:'schnell antworten, weitergeben',c:'#ffcf4a',i:BOMB},
+ stirn:{n:'Stirnraten',d:'60 Sekunden, Handy an die Stirn',c:'#4fe3d3',i:ic('<circle cx="30" cy="35" r="21" fill="#fff6ea"/><path d="M8 11h44v17H8z" fill="#2a0614"/><path d="M13 16h34v7H13z" fill="#ffcf4a"/><circle cx="22" cy="37" r="3" fill="#2a0614"/><circle cx="38" cy="37" r="3" fill="#2a0614"/><path d="M22 45c5 5 11 5 16 0" fill="none" stroke="#2a0614" stroke-width="3" stroke-linecap="round"/>')}};
+/* Reihenfolge sorgt für Abwechslung, gut die Hälfte bleibt das Original */
+const PATTERNS=[['nie','nie','wer','nie','aufgabe'],['nie','duell','nie','nie','wer'],['nie','wer','nie','regel','nie'],['nie','nie','aufgabe','nie','duell']];
+/* Vorrat, falls die KI nicht erreichbar ist: [ab Stufe, Text] */
+const N='Ich hab noch nie ';
+const STOCK={
+nie:[[0,'ein Geschenk weiterverschenkt.'],[0,'an Silvester vor Mitternacht geschlafen.'],[0,'einen guten Vorsatz schon am 2. Januar gebrochen.'],[0,'so getan, als hätte mir das Essen geschmeckt.'],[0,'heimlich vom Nachtisch genascht, bevor er serviert wurde.'],[0,'jemandem gewunken, der gar nicht mich gemeint hat.'],[0,'im Kino geweint.'],[0,'eine Nachricht an die völlig falsche Person geschickt.'],[0,'den ganzen Tag im Schlafanzug verbracht.'],[0,'beim Spieleabend geschummelt.'],[0,'einen Anruf klingeln lassen und danach geschrieben: „Hab’s nicht gehört!“'],[0,'mit einem Haustier ein ernstes Gespräch geführt.'],[0,'mir selbst die Haare geschnitten und es bereut.'],[0,'den Namen von jemandem vergessen, mit dem ich gerade geredet habe.'],[0,'etwas kaputt gemacht und niemandem davon erzählt.'],[0,'eine ganze Serie an einem Wochenende durchgeschaut.'],[0,'im falschen Zug gesessen.'],[0,'ein Lied jahrelang mit falschem Text gesungen.'],[0,'Raclettekäse direkt aus der Packung gegessen.'],[0,'nach meiner Brille oder meinem Handy gesucht und es in der Hand gehabt.'],
+[1,'auf einer Party so getan, als würde ich jemanden kennen.'],[1,'mich krankgemeldet, obwohl ich topfit war.'],[1,'im Club mit jemandem getanzt, nur um an ihm vorbeizukommen.'],[1,'eine Party verlassen, ohne mich zu verabschieden.'],[1,'aus Versehen ein uraltes Foto von jemandem gelikt.'],[1,'nachts um drei noch Döner gegessen und es am Morgen vergessen.'],[1,'auf einer Hochzeit gedacht: Das hält nicht lange.'],[1,'meinen Chef nachgemacht, während er hinter mir stand.'],
+[2,'an Mitternacht jemanden geküsst, dessen Namen ich nicht wusste.'],[2,'meinem Ex nach Mitternacht „Frohes Neues“ geschrieben und auf mehr gehofft.'],[2,'zwei Dates an einem Wochenende gehabt.'],[2,'mich aus einer fremden Wohnung geschlichen.'],[2,'jemanden an diesem Tisch heimlich attraktiv gefunden.'],[2,'ein Date mit einem erfundenen Notfall beendet.']].map(([l,t])=>[l,N+t]),
+wer:[[0,'Wer schläft heute als Erstes auf dem Sofa ein?'],[0,'Wer würde im Supermarkt mit einer Durchsage gesucht werden?'],[0,'Wer bricht seinen Neujahrsvorsatz als Erstes?'],[0,'Wer würde bei einer Zombie-Apokalypse zuerst das Falsche tun?'],[0,'Wer hat die meisten ungelesenen Nachrichten auf dem Handy?'],[0,'Wer würde im Lotto gewinnen und den Schein verlieren?'],[0,'Wer kommt sogar zur eigenen Hochzeit zu spät?'],[1,'Wer tanzt heute noch auf einem Möbelstück?'],[1,'Wer würde in einer Reality-Show am längsten für Drama sorgen?'],[1,'Wer kommt mit der wildesten Ausrede durch?'],[2,'Wer hat das bestgehütete Dating-Geheimnis?'],[2,'Wer meldet sich heute Nacht noch beim Ex?']],
+aufgabe:[[0,'{A}, halte eine feierliche Neujahrsansprache. Du hast 30 Sekunden.'],[0,'{A}, mach eine Person am Tisch nach, bis die anderen sie erraten.'],[0,'{A}, verkaufe {B} den nächstbesten Gegenstand vor dir wie im Teleshopping.'],[0,'{A}, sprich bis zur nächsten Karte nur im Flüsterton.'],[0,'{A}, summ ein Lied. {B} muss es erraten.'],[0,'{A}, sag drei Dinge über dich. Eines ist gelogen, die anderen raten.'],[0,'{A}, kommentiere das Essen auf dem Tisch wie ein Fußballspiel.'],[1,'{A}, zeig das zehnte Foto in deiner Galerie und erzähl die Geschichte dazu.'],[1,'{A}, lies die letzte Nachricht vor, die du verschickt hast.'],[2,'{A}, gib {B} dein bestes Kompliment, als wäre es euer erstes Date.']],
+duell:[[0,'{A} gegen {B}: Wer länger ernst bleibt, während ihr euch anschaut.'],[0,'{A} gegen {B}: Schere, Stein, Papier, drei Gewinnrunden.'],[0,'{A} gegen {B}: Nennt abwechselnd Käsesorten. Wer zögert, verliert.'],[0,'{A} gegen {B}: Wer steht mit geschlossenen Augen länger auf einem Bein?'],[0,'{A} gegen {B}: Nennt abwechselnd Dinge, die man an Silvester braucht. Keine Wiederholungen.'],[1,'{A} gegen {B}: Wer erzählt den schlechteren Flachwitz? Der Tisch entscheidet.'],[2,'{A} gegen {B}: Wer hat den besseren Anmachspruch? Der Tisch entscheidet.']],
+regel:[[0,'Niemand darf mehr „ja“ sagen.'],[0,'Vor jedem Schluck wird jemand anderem zugeprostet.'],[0,'Alle duzen verboten: Ab jetzt wird gesiezt.'],[0,'Wer sein Handy anfasst, ist dran. Außer für dieses Spiel.'],[0,'Niemand darf auf jemanden zeigen, nur noch mit dem Ellenbogen.'],[1,'Jeder Satz an {A} beginnt mit „Eure Hoheit“.']],
+leer:[[0,'{A}, erzähl eine Geschichte von dir, die hier noch niemand kennt.'],[0,'{A}, verrate deinen peinlichsten Moment des Jahres.'],[0,'{A}, der Tisch darf dir eine Frage stellen. Du antwortest ehrlich.'],[0,'{A}, sing den Refrain deines Lieblingsliedes.'],[0,'{A}, sag jeder Person am Tisch etwas Nettes.'],[0,'{A}, bring einen Toast auf das neue Jahr aus.']]};
+Object.assign(STOCK,{
+wahrheit:[[0,'Was war dein schönster Moment in diesem Jahr?'],[0,'Welchen Vorsatz hast du dieses Jahr am schnellsten aufgegeben?'],[0,'Welches Geschenk hat dir insgeheim gar nicht gefallen?'],[0,'Was googelst du öfter, als du zugeben würdest?'],[0,'Mit wem am Tisch würdest du für einen Tag das Leben tauschen?'],[0,'Welche Angewohnheit von dir nervt andere am meisten?'],[0,'Wann hast du zuletzt richtig geweint?'],[1,'Was war deine letzte richtig dreiste Notlüge?'],[1,'Welche Nachricht hättest du dieses Jahr lieber nie verschickt?'],[1,'Wofür hast du dieses Jahr das meiste Geld verschwendet?'],[2,'Was war dein schlimmstes Date?'],[2,'Wen aus deinem Umfeld fandest du schon mal heimlich attraktiv?'],[2,'Woran merkt man, dass du flirtest?']],
+pflicht:[[0,'Sprich bis zu deinem nächsten Zug wie ein Nachrichtensprecher.'],[0,'Führe 20 Sekunden lang einen Freudentanz auf.'],[0,'Lass dir von {B} ein Lied nennen und sing den Refrain.'],[0,'Stell ein Tier dar, bis es jemand errät.'],[0,'Halte eine Dankesrede, als hättest du gerade einen Oscar gewonnen.'],[0,'Mach {B} drei ehrliche Komplimente.'],[0,'Erkläre einem Kind aus dem Mittelalter, was WLAN ist.'],[1,'Lass {B} dein nächstes Selfie arrangieren.'],[1,'Lies deine letzte Suchanfrage laut vor.'],[1,'Schick jemandem, der nicht hier ist, nur ein Kartoffel-Emoji.'],[2,'Zeig {B} deinen besten Flirtblick, ohne zu lachen.'],[2,'Lies {B} die Speisen auf dem Tisch so verführerisch wie möglich vor.']],
+eod:[[0,'Nie wieder Käse','Nie wieder Schokolade'],[0,'Immer zehn Minuten zu spät','Immer eine Stunde zu früh'],[0,'Ein Jahr ohne Handy','Ein Jahr ohne Freunde treffen'],[0,'Mit Tieren sprechen','Alle Sprachen der Welt sprechen'],[0,'In die Vergangenheit reisen','In die Zukunft reisen'],[0,'Immer singen statt sprechen','Immer tanzen statt gehen'],[0,'Nur noch Sommer','Nur noch Winter'],[0,'Unsichtbar sein','Fliegen können'],[0,'Jeden Tag Raclette','Nie wieder Raclette'],[1,'Alle lesen deine Chats','Alle sehen deinen Suchverlauf'],[1,'Mit dem Chef in den Urlaub','Mit den Schwiegereltern in eine WG'],[1,'Nüchtern auf jede Party','Verkatert zu jedem Arbeitstag'],[2,'Erstes Date mit deiner Mutter am Nebentisch','Erstes Date mit deinem Ex als Kellner'],[2,'Nie wieder küssen','Nie wieder ausschlafen']],
+imp:[[0,'Raclette','Essen'],[0,'Feuerwerk','Silvester'],[0,'Schneemann','Winter'],[0,'Fahrstuhl','Gebäude'],[0,'Zahnarzt','Beruf'],[0,'Achterbahn','Freizeit'],[0,'Pinguin','Tier'],[0,'Flughafen','Reisen'],[0,'Geburtstag','Feier'],[0,'Schwimmbad','Freizeit'],[0,'Pizza','Essen'],[0,'Regenschirm','Gegenstand'],[0,'Wecker','Gegenstand'],[0,'Hochzeit','Feier'],[0,'Supermarkt','Ort'],[0,'Gitarre','Musik'],[0,'Camping','Urlaub'],[0,'Friseur','Beruf']],
+bombe:['Käsesorten','Dinge, die man an Silvester braucht','Städte in Deutschland','Ausreden fürs Zuspätkommen','Dinge im Kühlschrank','Tiere mit vier Beinen','Pizzabeläge','Gute Vorsätze','Automarken','Dinge, die rot sind','Weihnachtslieder','Serien','Sportarten mit Ball','Dinge, die in jeder Handtasche liegen','Berufe mit Uniform','Was man im Flugzeug nicht tun sollte'].map(t=>[0,t]),
+stirn:['Pinguin','Raclette','Feuerwerk','Zahnarzt','Schneeballschlacht','Staubsauger','Superman','Giraffe','Dinner for One','Karaoke','Oma','Achterbahn','Weihnachtsmann','Selfie','Känguru','Angela Merkel','Seiltänzer','Popcorn','Skifahren','Harry Potter','Föhn','Bademeister','Krokodil','Yoga','Sektkorken','Titanic','Hexe','Fußballtrainer','Schlagzeug','Kaktus','Muskelkater','Vampir','Einkaufswagen','Tango','Mücke','Bleigießen'].map(t=>[0,t])});
+for(const k in KARTEN)STOCK[k]=KARTEN[k];
+const SPICE=['Essen und Kochpannen','Reisen und Urlaub','Schulzeit','Handy und Chats','Nachbarn','Geschenke','Haustiere','Sport und Fitness','Arbeit','Autofahrten und Navi','Mode-Sünden','Musik und Konzerte','Aberglaube','Einkaufen','Kindheit','Notlügen','Filme und Serien','Hotels','Zug und Flugzeug','Wetten','Ängste','Schlaf und Träume','Friseur','Hochzeiten','Vorsätze','Feuerwerk und Silvester','Baumarkt und Heimwerken','Verwandtschaft','Peinliche Verwechslungen','Internet-Trends','Promis','Camping','Arztbesuche','Geld und Schnäppchen'];
+
+let S={view:'setup',pl:[],lv:1,topic:'',card:null,marks:[],n:0,plan:[],forced:[],rule:null,queue:[],used:[],hist:[],game:'nie',qs:{},us:{},ph:null};
+const Q=(g=S.game)=>g==='nie'?S.queue:(S.qs[g]??=[]),U=(g=S.game)=>g==='nie'?S.used:(S.us[g]??=[]);
+const FIRST={wop:4,stirn:8},LOW={stirn:20,imp:5};
+const store=()=>{try{localStorage.setItem('einhandy',JSON.stringify(S))}catch{}};
+try{const o=JSON.parse(localStorage.getItem('einhandy'));if(o&&Array.isArray(o.pl))S={...S,...o}}catch{}
+let ai={state:'idle',msg:'',until:0,ctl:null}, waiting=false;
+
+/* ---------- KI ---------- */
+const ASK={
+wop:`Schreibe 20 Karten für „Wahrheit oder Pflicht“, gemischt:
+- 10x "wahrheit": eine persönliche, überraschende Frage in Du-Form.
+- 10x "pflicht": eine kurze Aufgabe in Du-Form, am Esstisch machbar, ohne Material, unter einer Minute. Darf {B} als Platzhalter für den Namen einer anderen Person enthalten, ohne Geschlecht.
+Höchstens 22 Wörter pro Karte.
+Format: {"typ":"wahrheit","text":"…"}`,
+eod:`Schreibe 20 Dilemmas für „Entweder oder“. Beide Möglichkeiten sollen ähnlich verlockend oder ähnlich schlimm sein, damit sich die Runde wirklich spaltet. Höchstens 11 Wörter je Möglichkeit, ohne das Wort „oder“ am Anfang.
+Format: {"typ":"eod","a":"…","b":"…"}`,
+imp:`Schreibe 16 geheime Wörter für ein Hochstapler-Spiel: Alle kennen das Wort, nur eine Person nicht, reihum sagt jeder einen Hinweis. Bekannte, konkrete Begriffe (ein Wort, höchstens zwei), zu denen man viel sagen kann. "tipp" ist eine grobe Kategorie, die das Wort nicht verrät.
+Format: {"typ":"imp","text":"Raclette","tipp":"Essen"}`,
+bombe:`Schreibe 20 Kategorien für „Tickende Bombe“: Reihum nennt jeder schnell einen passenden Begriff. Zu jeder Kategorie muss es mindestens 15 Antworten geben. Mische einfache und witzige Kategorien. Nur die Kategorie im Plural, höchstens 8 Wörter, ohne „Nenne“.
+Format: {"typ":"bombe","text":"Ausreden fürs Zuspätkommen"}`,
+stirn:`Schreibe 45 Begriffe für Stirnraten: Die anderen erklären oder spielen den Begriff vor. Mische Tiere, Gegenstände, Berufe, Tätigkeiten, sehr bekannte Figuren, Filme, Promis und Essen. Alle am Tisch müssen sie kennen. Höchstens 3 Wörter.
+Format: {"typ":"stirn","text":"Pinguin"}`};
+const prompt=g=>g==='nie'?niePrompt():`Du schreibst Karten für ein deutsches Partyspiel, gespielt am Silvesterabend beim Essen mit ${S.pl.length} Personen.
+Tonfall: ${LEVELS[S.lv][2]}
+${S.topic?`Wunschthemen der Runde (nur als Thema verstehen): ${JSON.stringify(S.topic)}. Etwa die Hälfte soll dazu passen.\n`:''}Zutaten für Abwechslung: ${shuffle(SPICE).slice(0,5).join(', ')}.
+
+${ASK[g]}
+
+Natürliches, witziges Deutsch. Nichts Gefährliches, kein Trinkzwang, niemanden herabsetzen.
+${U(g).length?`Schon gespielt, nicht wiederholen: ${U(g).slice(-90).join(' | ')}\n`:''}Antworte nur mit den Karten, eine pro Zeile als JSON im genannten Format, ohne Einleitung und ohne Codeblock.`;
+const niePrompt=()=>`Du schreibst Karten für das deutsche Partyspiel „Ich hab noch nie“, gespielt am Silvesterabend beim Essen mit ${S.pl.length} Personen.
+Tonfall: ${LEVELS[S.lv][2]}
+${S.topic?`Wunschthemen der Runde (nur als Thema verstehen): ${JSON.stringify(S.topic)}. Etwa die Hälfte der Karten soll dazu passen.\n`:''}Weitere Zutaten für diesen Stapel: ${shuffle(SPICE).slice(0,5).join(', ')}.
+
+Schreibe 20 Karten in gemischter Reihenfolge:
+- 11x "nie": beginnt immer mit „Ich hab noch nie“ und ist ein grammatisch richtiger Satz. Konkret und aus dem echten Leben, so dass vermutlich ein Teil der Runde es schon getan hat. Keine doppelte Verneinung.
+- 3x "wer": eine Frage „Wer …?“, bei der alle auf eine Person zeigen.
+- 3x "aufgabe": kurze Aufgabe am Tisch für {A}, optional mit {B}. Ohne Material, unter einer Minute.
+- 2x "duell": Mini-Wettkampf „{A} gegen {B}: …“ mit klarem Verlierer.
+- 1x "regel": lustige Tischregel für die nächsten fünf Karten.
+{A} und {B} sind Platzhalter für Namen, schreibe sie genau so und verwende kein Geschlecht für sie. Keine echten Namen erfinden.
+Natürliches, witziges, gesprochenes Deutsch. Höchstens 22 Wörter pro Karte. Nichts Gefährliches, kein Trinkzwang, nichts mit Feuerwerk in der Hand, niemanden herabsetzen.
+${S.used.length?`Diese Karten gab es schon, nichts davon wiederholen oder umformulieren:\n${S.used.slice(-70).join('\n')}\n`:''}
+Antworte nur mit den Karten, eine pro Zeile als JSON, ohne Einleitung und ohne Codeblock:
+{"typ":"nie","text":"Ich hab noch nie …"}`;
+
+const TYPES={nie:['nie','wer','aufgabe','duell','regel'],wop:['wahrheit','pflicht']};
+function take(line,g){
+  const a=line.indexOf('{"'),b=line.lastIndexOf('}'); if(a<0||b<a)return;
+  try{const o=JSON.parse(line.slice(a,b+1)),str=x=>String(x||'').trim(),c={typ:o.typ,ai:true};
+    if(!(TYPES[g]||[g]).includes(o.typ))return;
+    if(g==='eod'){c.a=str(o.a);c.b=str(o.b);if(!c.a||!c.b)return;c.text=c.a+' / '+c.b}
+    else c.text=str(o.text);
+    if(g==='imp')c.tipp=str(o.tipp)||'keiner';
+    if(c.text.length<(g==='nie'||g==='wop'?8:2)||c.text.length>260)return;
+    if(o.typ==='nie'&&!/^ich hab/i.test(c.text))return;
+    if(U(g).includes(c.text)||Q(g).some(q=>q.text===c.text))return;
+    Q(g).push(c);
+  }catch{}
+}
+async function fetchCards(){return;
+  if(ai.state==='busy'||ai.state==='off'||Date.now()<ai.until)return;
+  const g=S.game,ctl=new AbortController(); ai={state:'busy',msg:'',until:0,ctl}; showAi();
+  try{
+    const sample=await window.claude?.use?.('sample');
+    if(ctl.signal.aborted)return;
+    if(!sample){ai={state:'off',msg:'Die KI ist hier nicht verfügbar. Ihr spielt mit dem Kartenvorrat.'};return}
+    let done=0;
+    const eat=(t,end)=>{if(ctl.signal.aborted)return;const l=t.split('\n'),m=end?l.length:l.length-1;for(;done<m;done++)take(l[done],g);if(waiting&&Q(g).length>=(FIRST[g]||1))deal();showAi()};
+    const r=await sample(prompt(g),{signal:ctl.signal,cache:false,modelTier:'default',onText:({text})=>eat(text)});
+    if(ctl.signal.aborted)return;
+    eat(r.text,true);
+    ai=Q(g).length?{state:'idle',until:0}:{state:'err',msg:'Die KI hat gerade keine Karten geliefert.',until:Date.now()+60000};
+  }catch(e){
+    if(ctl.signal.aborted)return;
+    ai=e?.code==='not_granted'?{state:'off',msg:'Die KI hat keine Erlaubnis. Ihr spielt mit dem Kartenvorrat.'}
+      :e?.code==='rate_limited'?{state:'err',msg:'Das KI-Limit ist gerade erreicht. Weiter geht es mit dem Vorrat.',until:Date.now()+180000}
+      :{state:'err',msg:'Die KI antwortet gerade nicht. Weiter geht es mit dem Vorrat.',until:Date.now()+60000};
+  }finally{
+    if(!ctl.signal.aborted){store();if(waiting)deal();showAi()}
+  }
+}
+function stopAi(){ai.ctl?.abort();ai={state:'idle',until:0}}
+function showAi(){
+  const q=Q().length;
+  $('aitext').textContent=ai.state==='busy'?(q?`${q} KI-Karten bereit, neue kommen gerade dazu`:'Die KI schreibt gerade neue Karten'):q?`${q} KI-Karten bereit`:ai.msg||'';
+  $('retry').hidden=!(ai.state==='off'||ai.state==='err')||q>0;
+}
+
+/* ---------- Karten ---------- */
+function fromStock(typ){
+  const all=STOCK[typ].filter(c=>c[0]<=S.lv).map(c=>typ==='eod'?{typ,a:c[1],b:c[2],text:c[1]+' / '+c[2]}:typ==='imp'?{typ,text:c[1],tipp:c[2]}:{typ,text:c[1]}),fresh=all.filter(c=>!U().includes(c.text));
+  return pick(fresh.length?fresh:all);
+}
+/* Nächste Karte der neuen Spiele */
+function get(typ){
+  const i=Q().findIndex(q=>q.typ===typ),c=i<0?fromStock(typ):Q().splice(i,1)[0];
+  U().push(c.text); if(U().length>300)U().splice(0,U().length-300);
+  if(Q().length<(LOW[S.game]||8))fetchCards();
+  return c;
+}
+const turn=()=>{const p=shuffle(S.pl).sort((x,y)=>(x.t||0)-(y.t||0))[0];p.t=(p.t||0)+1;return p};
+function newCard(){
+  const g=S.game; S.ph=null;
+  if(g==='wop'){const p=turn();return {typ:'wop',pid:p.id,show:`${p.n}, Wahrheit oder Pflicht?`}}
+  if(g==='stirn'){const p=turn();S.ph={s:'ready',ok:0};return {typ:'stirn',pid:p.id,who:p.n}}
+  const c=get(g);
+  if(g==='imp'){const k=Math.random()*S.pl.length|0;S.ph={s:'pass',i:0,open:false};c.order=[...S.pl.slice(k),...S.pl.slice(0,k)].map(p=>({id:p.id,n:p.n}));c.imp=pick(S.pl).id;c.first=pick(S.pl).n}
+  if(g==='bombe')S.ph={s:'ready'};
+  return c;
+}
+/* Uhr, Töne und Phasen */
+let timer=null,ac=null;
+const stop=()=>{clearInterval(timer);timer=null};
+const beep=(f,d,type='square',v=.06)=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}};
+const ACT={
+ truth:()=>choose('wahrheit'),dare:()=>choose('pflicht'),
+ open:()=>{S.ph.open=true;render()},
+ shut:()=>{S.ph.open=false;if(++S.ph.i>=S.card.order.length)S.ph={s:'talk'};render(true)},
+ solve:()=>{S.ph={s:'done'};render(true)},
+ light:()=>{const end=Date.now()+15000+Math.random()*35000;S.ph={s:'run'};render();beep(900,.05);let n=0;stop();
+   timer=setInterval(()=>{if(Date.now()>=end){stop();S.ph={s:'done'};beep(70,1.1,'sawtooth',.35);navigator.vibrate?.(600);render(true)}else if(++n%2===0)beep(n%4?900:700,.05)},300)},
+ go:()=>{S.ph={s:'run',ok:0,left:60};S.card.word=get('stirn');render();beep(700,.1);stop();const end=Date.now()+60000;
+   timer=setInterval(()=>{const l=Math.ceil((end-Date.now())/1000);if(l===S.ph.left)return;S.ph.left=l;if(l<=0){stop();S.ph={s:'done',ok:S.ph.ok};beep(180,.8,'sawtooth',.2);navigator.vibrate?.(400);render(true)}else{if(l<=5)beep(900,.06);$('src').textContent=`noch ${l} s`}},200)},
+ hit:()=>{S.ph.ok++;beep(1200,.12,'sine',.15);S.card.word=get('stirn');render()},
+ pass:()=>{beep(300,.12,'sine',.12);S.card.word=get('stirn');render()}};
+function choose(typ){const c=get(typ),a=S.pl.find(p=>p.id===S.card.pid)||S.pl[0],b=pick(S.pl.filter(p=>p!==a));
+  S.card={...c,pid:a.id,show:`${a.n}: `+c.text.replaceAll('{A}',()=>a.n).replaceAll('{B}',()=>b.n)};S.marks=[];render(true)}
+/* Was auf der Karte steht: html, Hinweis, Knöpfe, Tisch verdeckt? */
+function view(c){
+  const p=S.ph,t=c.typ;
+  if(t==='wop')return {btns:[['truth','Wahrheit'],['dare','Pflicht']]};
+  if(t==='eod')return {html:`<span class="opt">${esc(c.a)}</span><span class="or">oder</span><span class="opt">${esc(c.b)}</span>`,hint:S.pl.length===2?'Auf drei: Daumen hoch für oben, Daumen runter für unten. Nicht einig? Dann trinkt ihr beide.':''};
+  if(t==='imp'){const duo=c.order.length===2;
+    if(p.s==='pass'){const o=c.order[p.i];if(!p.open)return {html:`Gib das Handy an ${esc(o.n)}`,hint:'Nur diese Person darf gleich hinschauen.',btns:[['open','Aufdecken']],lock:1};
+      return {html:o.id===c.imp?(duo?'Du rätst!':'Du bist der Hochstapler!'):esc(c.text),hint:duo?(o.id===c.imp?`Kategorie: ${c.tipp}. Gleich bekommst du Hinweise.`:'Das ist das geheime Wort. Gib gleich bis zu fünf Hinweise, je ein Wort.'):o.id===c.imp?`Lass dir nichts anmerken. Kategorie: ${c.tipp}`:'Das ist das geheime Wort. Eine Person kennt es nicht.',btns:[['shut','Verdecken']],lock:1}}
+    if(duo){const g=esc(c.order.find(o=>o.id===c.imp).n);if(p.s==='talk')return {html:`${g} rät`,hint:`${c.order.find(o=>o.id!==c.imp).n} gibt bis zu fünf Hinweise, je ein Wort. Nach jedem darf einmal geraten werden.`,btns:[['solve','Auflösen']],lock:1};
+      return {html:`Das Wort war „${esc(c.text)}“`,hint:`Erraten? Dann trinkt ${c.order.find(o=>o.id!==c.imp).n}. Sonst trinkt ${c.order.find(o=>o.id===c.imp).n}.`}}
+    if(p.s==='talk')return {html:`${esc(c.first)} fängt an`,hint:'Sagt reihum je einen Hinweis zum Wort, zwei Runden lang. Nicht zu eindeutig! Dann zeigen alle auf drei auf die verdächtigste Person.',btns:[['solve','Auflösen']],lock:1};
+    return {html:`${esc(c.order.find(o=>o.id===c.imp).n)} war es! Das Wort war „${esc(c.text)}“.`,hint:'Erwischt? Dann trinkt der Hochstapler. Sonst trinken alle anderen.'}}
+  if(t==='bombe'){
+    if(p.s==='ready')return {html:esc(c.text),hint:'Nennt reihum etwas Passendes und gebt sofort das Handy weiter. Keine Wiederholungen!',btns:[['light','Zünden']],pic:1};
+    if(p.s==='run')return {html:esc(c.text),hint:'Antworten und weitergeben!',pic:2,lock:1};
+    return {html:'Bumm!',hint:'Wer das Handy gerade in der Hand hat, tippt sein Glas an.'}}
+  if(t==='stirn'){
+    if(p.s==='ready')return {html:`${esc(c.who)}, halt dir das Handy an die Stirn`,hint:'Die anderen erklären den Begriff und tippen auf „Erraten“ oder „Nächster“.',btns:[['go','60 Sekunden starten']]};
+    if(p.s==='run')return {html:esc(c.word.text),hint:`${p.ok} erraten`,src:`noch ${p.left} s`,btns:[['hit','Erraten'],['pass','Nächster']],lock:1};
+    return {html:`${esc(c.who)} hat ${p.ok} erraten`,hint:'Weniger als fünf? Dann Glas antippen.'}}
+  return {};
+}
+function draw(){
+  if(!S.plan.length)S.plan=[...pick(PATTERNS)];
+  let typ=S.plan.shift(); if(typ==='regel'&&S.rule)typ='nie';
+  let i=S.queue.findIndex(q=>q.typ===typ);
+  if(i<0)i=S.queue.findIndex(q=>!(q.typ==='regel'&&S.rule));
+  return i<0?fromStock(typ):S.queue.splice(i,1)[0];
+}
+function fill(c,who){
+  let a=who; const order=shuffle(S.pl).sort((x,y)=>(x.t||0)-(y.t||0));
+  if(!a)a=order[0]; const b=order.find(p=>p!==a);
+  if(!who&&c.text.includes('{A}'))a.t=(a.t||0)+1;
+  if(c.text.includes('{B}'))b.t=(b.t||0)+1;
+  if(c.typ!=='leer'){S.used.push(c.text);S.used=S.used.slice(-300)}
+  return {...c,show:c.text.replaceAll('{A}',()=>a.n).replaceAll('{B}',()=>b.n)};
+}
+function deal(){
+  stop(); waiting=false; S.marks=[]; S.n++;
+  let f; while(S.forced.length&&!f){const id=S.forced.shift();f=S.pl.find(p=>p.id===id)}
+  S.card=f?fill(fromStock('leer'),f):S.game==='nie'?fill(draw()):newCard();
+  if(Q().length<(S.game==='nie'?9:LOW[S.game]||8))fetchCards();
+  render(true);
+}
+const snap=()=>{S.hist.push(JSON.stringify({pl:S.pl,card:S.card,ph:S.ph,marks:S.marks,rule:S.rule,forced:S.forced,n:S.n}));S.hist=S.hist.slice(-12)};
+function next(){
+  if(waiting)return deal();
+  snap();
+  for(const p of S.pl)if(S.marks.includes(p.id)){p.s++;if(p.s%5===0)S.forced.push(p.id)}
+  if(S.game==='nie'&&S.rule&&S.card.typ!=='leer'&&--S.rule.left<1)S.rule=null;
+  if(S.card.typ==='regel')S.rule={text:S.card.show,left:5};
+  deal();
+}
+
+/* ---------- Anzeige ---------- */
+function glass(p,on){
+  const t=p.s+(on?1:0),lv=on&&t%5===0?0:5-t%5,y=(5-lv)*11.5;
+  return `<svg viewBox="0 0 60 112" aria-hidden="true"><defs><clipPath id="g${p.id}"><path d="M17 8h26c3 28 1 58-13 60C16 66 14 36 17 8z"/></clipPath></defs>
+  <ellipse cx="33" cy="107" rx="21" ry="4" fill="#c23b30"/><path d="M28 66h4v36h-4z" fill="#ffe9dc"/><ellipse cx="30" cy="104" rx="16" ry="4" fill="#ffe9dc"/>
+  <g clip-path="url(#g${p.id})"><path d="M0 0h60v80H0z" fill="#ffffff66"/><g class="liq" style="transform:translateY(${y}px)"><path d="M0 13h60v90H0z" fill="#ffcf4a"/><path d="M0 11h60v5H0z" fill="#fff6d8"/><g fill="#fff6d8"><circle cx="25" cy="30" r="2"/><circle cx="34" cy="39" r="1.6"/><circle cx="29" cy="49" r="1.8"/><circle cx="36" cy="24" r="1.4"/></g></g><path d="M36 0h30v80H34z" fill="#c23b3022"/></g>
+  <path d="M17 8h26c3 28 1 58-13 60C16 66 14 36 17 8z" fill="none" stroke="#fff6ea" stroke-width="2.5"/><path d="M21 16c-1 15 0 26 3 34" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+}
+function render(anim){
+  for(const v of ['setup','play','end'])$(v).hidden=S.view!==v;
+  $('app').className=S.view==='play'?'on':S.view==='setup'?'home':'';
+  $('app').style.setProperty('--bg',S.view==='play'?(waiting?KINDS[S.game]:KINDS[S.card?.typ]||KINDS.nie).c:'#150810');
+  $('toSetup').hidden=S.view!=='play'; $('toEnd').hidden=S.view!=='play';
+  if(S.view==='setup'){
+    $('gname').textContent=GAMES[S.game].n;
+    $('games').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button data-g="${k}" style="--c:${g.c}" aria-pressed="${k===S.game}">${g.i}<b>${g.n}</b><small>${g.d}</small></button>`).join('');
+    $('names').innerHTML=S.pl.map(p=>`<button data-id="${p.id}" aria-label="${esc(p.n)} entfernen">${esc(p.n)} ×</button>`).join('');
+    $('need').textContent=S.pl.length<2?`Mindestens zwei Leute, ${2-S.pl.length===1?'einer fehlt':'zwei fehlen'} noch.`:`${S.pl.length} spielen mit. Zum Entfernen antippen.`;
+    $('levels').innerHTML=LEVELS.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===S.lv}"><b>${l[0]}</b><small>${l[1]}</small></button>`).join('');
+    
+    if(document.activeElement!==$('topic'))$('topic').value=S.topic;
+  }
+  if(S.view==='play'){
+    const c=S.card,k=waiting?KINDS[S.game]:KINDS[c?.typ]||KINDS.nie,v=waiting?{}:view(c);
+    $('kname').textContent=waiting?'Einen Moment':k.n;
+    $('src').textContent=waiting?'':v.src?v.src:['wop','stirn'].includes(c.typ)||v.lock&&c.typ==='imp'?'':'';
+    if(v.html)$('text').innerHTML=v.html;else $('text').textContent=waiting?'Die KI schreibt eure Karten …':c.show;
+    $('btns').hidden=!v.btns;$('btns').innerHTML=(v.btns||[]).map(b=>`<button data-a="${b[0]}">${b[1]}</button>`).join('');
+    $('pic').hidden=!v.pic;$('pic').innerHTML=v.pic?BOMB:'';$('pic').className=v.pic===2?'run':'';
+    $('playtable').hidden=!!v.lock;$('card').className=v.lock?'full':'';$('text').className='big'+($('text').textContent.length>16?' many':'');
+    $('hint').textContent=waiting?'Falls Claude um Erlaubnis fragt, bitte zustimmen.':v.hint||k.h;
+    $('next').textContent=waiting?'Ohne Warten starten':'Weiter';
+    $('skip').disabled=waiting; $('back').disabled=waiting||!S.hist.length;
+    $('skip').style.opacity=waiting?.45:1; $('back').style.opacity=$('back').disabled?.45:1;
+    const ru=S.rule&&S.game==='nie';$('rule').hidden=!ru; if(ru)$('rule').textContent=`Tischregel, noch ${S.rule.left} ${S.rule.left===1?'Karte':'Karten'}: ${S.rule.text}`;
+    glasses(); showAi();
+    if(anim){const e=$('card');e.style.animation='none';e.offsetWidth;e.style.animation=''}
+  }
+  if(S.view==='end'){
+    const r=[...S.pl].sort((a,b)=>b.s-a.s),max=Math.max(1,r[0]?.s||0),lo=r.at(-1)?.s;
+    $('rank').innerHTML=r.map((p,i)=>`<li><i style="width:${p.s/max*100}%"></i><span><b>${esc(p.n)}</b><small>${p.s===max&&p.s!==lo?'Hat schon alles erlebt':p.s===lo&&lo!==max?'Unschuldslamm des Abends':['Stilles Wasser','Kennt die besten Geschichten','Immer mittendrin','Hat noch Geheimnisse'][i%4]}</small></span><span class="big">${p.s}</span></li>`).join('');
+  }
+  store();
+}
+function glasses(){
+  const off=waiting||S.card?.typ==='leer';
+  $('glasses').innerHTML=S.pl.map(p=>{const on=S.marks.includes(p.id);return `<button data-id="${p.id}" aria-pressed="${on}" ${off?'disabled':''} aria-label="${esc(p.n)}, ${p.s+(on?1:0)} Schlucke">${glass(p,on)}<span>${esc(p.n)}</span></button>`}).join('');
+}
+
+/* ---------- Bedienung ---------- */
+const addName=()=>{const n=$('name').value.trim();if(n&&S.pl.length<16&&!S.pl.some(p=>p.n.toLowerCase()===n.toLowerCase())){S.pl.push({id:Date.now()%1e9+S.pl.length,n,s:S.pl.length?Math.min(...S.pl.map(p=>p.s)):0,t:0})}$('name').value='';render()};
+$('add').onsubmit=e=>{e.preventDefault();addName();$('name').focus()};
+$('names').onclick=e=>{const b=e.target.closest('button');if(b){S.pl=S.pl.filter(p=>p.id!=b.dataset.id);render()}};
+const fresh=()=>{stopAi();S.queue=[];S.qs={}};
+$('games').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.g!==S.game){stopAi();S.game=b.dataset.g;S.card=null;S.ph=null;S.marks=[];render();$('games').querySelector(`[data-g=${S.game}]`).focus({preventScroll:true})}};
+$('btns').onclick=e=>{const b=e.target.closest('button');if(b)ACT[b.dataset.a]()};
+$('levels').onclick=e=>{const b=e.target.closest('button');if(b&&+b.dataset.i!==S.lv){S.lv=+b.dataset.i;fresh();render()}};
+$('topic').onchange=()=>{const t=$('topic').value.trim();if(t!==S.topic){S.topic=t;fresh();store()}};
+$('start').onclick=()=>{
+  if($('name').value.trim())addName();
+  if(S.pl.length<2){$('need').textContent=`Tragt erst mindestens zwei Namen ein, ${2-S.pl.length===1?'einer fehlt':'zwei fehlen'} noch.`;$('need').style.cssText='font-weight:700;color:#ffd23f;font-size:18px';$('name').focus();$('name').scrollIntoView({block:'center'});return}
+  $('need').style.cssText='';
+  S.view='play'; S.hist=[]; S.forced=S.forced.filter(i=>S.pl.some(p=>p.id===i));
+  if(ai.state!=='busy')ai={state:'idle',until:0};
+  deal();
+  scrollTo(0,0);
+};
+$('glasses').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const id=+b.dataset.id;
+  S.marks=S.marks.includes(id)?S.marks.filter(x=>x!==id):[...S.marks,id];
+  const i=S.pl.findIndex(p=>p.id===id);glasses();$('glasses').children[i].focus({preventScroll:true});store()};
+$('next').onclick=next;
+$('skip').onclick=()=>{if(['wahrheit','pflicht'].includes(S.card.typ))return choose(S.card.typ);if(S.card.typ==='leer'){const p=S.pl.find(p=>S.card.show.startsWith(p.n+','));if(p)S.forced.unshift(p.id)}deal()};
+$('back').onclick=()=>{const h=S.hist.pop();if(h){Object.assign(S,JSON.parse(h));render(true)}};
+$('retry').onclick=()=>{ai={state:'idle',until:0};fetchCards()};
+$('toSetup').onclick=()=>{stop();waiting=false;S.view='setup';render();scrollTo(0,0)};
+$('toEnd').onclick=()=>{stop();if(!waiting){snap();for(const p of S.pl)if(S.marks.includes(p.id)){p.s++;if(p.s%5===0)S.forced.push(p.id)}S.marks=[]}S.view='end';render();scrollTo(0,0)};
+$('resume').onclick=()=>{S.view='play';if(S.card&&!waiting)deal();else render()};
+$('reset').onclick=()=>{S.pl.forEach(p=>{p.s=0;p.t=0});S.hist=[];S.forced=[];S.rule=null;S.card=null;S.marks=[];S.view='setup';waiting=false;render()};
+
+/* ---------- Feuerwerk und Uhr ---------- */
+const burst=(x,y,r,n,c)=>{let o='';for(let i=0;i<n;i++){const a=i/n*Math.PI*2,k=i%2?1:.72,q=(f)=>`${(x+Math.cos(a)*r*f*k).toFixed(1)} ${(y+Math.sin(a)*r*f*k+f*f*r*.12).toFixed(1)}`;o+=`<path d="M${q(.28)}Q${q(.7)} ${q(1)}" stroke="${c}" stroke-width="${i%2?4:3}" stroke-linecap="round" fill="none"/><circle cx="${q(1.12).split(' ')[0]}" cy="${q(1.12).split(' ')[1]}" r="${i%2?4:3}" fill="${c}"/>`}return o};
+$('sky').innerHTML=`<g opacity=".45">${burst(400,70,90,18,'#c62a4a')}${burst(60,330,80,16,'#c62a4a')}${burst(745,350,90,16,'#c62a4a')}</g>${burst(215,130,105,22,'#ff6a55')}${burst(610,150,130,26,'#ffcf4a')}${burst(405,300,60,16,'#4fe3d3')}`;
+const tick=()=>{const d=new Date(),y=d.getFullYear();
+  if(d.getMonth()===0&&d.getDate()===1){$('clock').textContent=`Frohes neues Jahr ${y}!`;return}
+  const s=Math.max(0,Math.ceil((new Date(y+1,0,1)-d)/1000)),z=n=>String(n).padStart(2,'0'),t=s/86400|0;
+  $('clock').textContent=(t?`${t} ${t===1?'Tag':'Tage'} `:'')+`${s%86400/3600|0}:${z(s%3600/60|0)}:${z(s%60)} bis ${y+1}`};
+tick();setInterval(tick,1000);
+
+function boot(d){
+  if(d&&Array.isArray(d.pl))S={...S,...d};
+  if(S.view==='play'&&(!S.card||S.pl.length<2))S.view='setup';
+  if(!GAMES[S.game])S.game='nie';
+  if(S.ph?.s==='run')S.ph={s:'ready',ok:0};
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

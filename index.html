@@ -7,6 +7,8 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#150810">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='30' fill='%23ff5a45'/%3E%3Cpath d='M20 9h20c3 19 1 28-10 29-11-1-13-10-10-29zM30 38v13M21 51h18' fill='%23ffd23f' stroke='%23150810' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Outfit:wght@400;500;700&display=swap">
 <style>
@@ -39,6 +41,8 @@ main{flex:1;display:flex;flex-direction:column}
 .home p{max-width:34em}
 .home input{width:100%;min-height:62px;border:0;border-radius:20px;background:#ffffffe6;color:var(--ink);padding:10px 20px;font-size:21px;font-weight:700}
 .home input::placeholder{color:#6d5560;font-weight:500}
+.solo{display:block;background:#ffd23f;color:var(--ink);border-radius:24px;padding:18px 20px;text-decoration:none;line-height:1.3}
+.solo b{display:block;font:900 34px/1 "Big Shoulders Display",Impact,sans-serif;margin-bottom:4px}
 /* Lobby */
 .stack{display:grid;gap:26px;padding-block:8px 28px}
 .join{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;max-width:460px;align-items:center;background:var(--paper);color:var(--ink);border-radius:28px;padding:18px}
@@ -113,7 +117,8 @@ const GAMES={
  wer:{n:'Wer am ehesten?',d:'Alle stimmen ab',c:'#46e6d6',min:2},
  imp:{n:'Hochstapler',d:'Einer kennt das Wort nicht',c:'#ff8a78',min:2},
  bombe:{n:'Tickende Bombe',d:'Antworten und weiterwerfen',c:'#ffd23f',min:2},
- wop:{n:'Wahrheit oder Pflicht',d:'Der Klassiker',c:'#ff9fbd',min:2}};
+ wop:{n:'Wahrheit oder Pflicht',d:'Der Klassiker',c:'#ff9fbd',min:2},
+ stirn:{n:'Begriffe raten',d:'Einer erklärt 60 Sekunden, alle raten',c:'#9fe870',min:2}};
 const LV=['Familie','Party','Frech'];
 const BOMB=c=>`<svg class="boom ${c||''}" viewBox="0 0 60 60" aria-hidden="true"><circle cx="27" cy="36" r="19" fill="#150810"/><path d="M36 14l9 7-6 7-9-7z" fill="#4a1f38"/><path d="M41 17c3-8 9-8 12-5" fill="none" stroke="#4a1f38" stroke-width="3"/><path d="M53 4l2 5 5 1-4 4 1 5-5-3-4 3 1-5-4-4 5-1z" fill="#ff3b2b"/><path d="M15 32c1-6 5-9 9-10" fill="none" stroke="#fff7ee" stroke-width="3" stroke-linecap="round"/></svg>`;
 
@@ -133,7 +138,7 @@ function connect(){
   sb??=supabase.createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false}});
   if(ch)sb.removeChannel(ch);
   const c=ch=sb.channel('silvester-'+me.code,{config:{broadcast:{self:false}}});
-  c.on('broadcast',{event:'state'},({payload})=>{if(c===ch&&!host()&&payload?.players){G=payload;lastState=Date.now();onState()}});
+  c.on('broadcast',{event:'state'},({payload})=>{if(c===ch&&!host()&&payload?.players){G=payload;lastState=remAt=Date.now();onState()}});
   c.on('broadcast',{event:'in'},({payload})=>{if(c===ch&&host())onInput(payload||{})});
   c.subscribe(s=>{if(c!==ch)return;online=s==='SUBSCRIBED';net();if(online){if(host())push();else hello()}
     else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED')setTimeout(()=>{if(c===ch&&!online)connect()},3000)});
@@ -160,14 +165,14 @@ function onState(){
   if(pend){if(pend.key!==key())pend=null;else if((G.done?.[me.id]||0)<pend.seq)tx('in',pend)}
   sound(); draw();
 }
-function sound(){const k=key();if(k!==lastKey){if(lastKey&&G.ph==='r'&&G.res?.drink?.includes(me.id))navigator.vibrate?.([120,60,120]);if(G.ph==='b'&&G.holder===me.id)navigator.vibrate?.(80);if(G.ph==='r'&&G.card?.typ==='bombe')beep(70,1,'sawtooth',.3);peek=false;lastKey=k;scrollTo(0,0)}}
+function sound(){const k=key();if(k!==lastKey){if(lastKey&&G.ph==='r'&&G.res?.drink?.includes(me.id))navigator.vibrate?.([120,60,120]);if(G.ph==='b'&&G.holder===me.id)navigator.vibrate?.(80);if(G.ph==='r'&&['bombe','stirn'].includes(G.card?.typ))beep(70,1,'sawtooth',.3);peek=false;lastKey=k;scrollTo(0,0)}}
 let ac=null;const beep=(f,d,t='square',v=.05)=>{try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}};
 addEventListener('pointerup',()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}});
 let tk=0;setInterval(()=>{if(G?.ph==='b'&&me.role)beep(++tk%2?900:680,.05)},600);
 
 /* ---------- Gastgeber: Spielregeln ---------- */
 const save=()=>{me.G=G;me.H=H;me.at=Date.now();store()};
-function push(){if(host()){save();tx('state',G)}}
+function push(){if(host()){if(G.ph==='s'){G.rem=Math.max(0,H.end-Date.now());remAt=Date.now()}save();tx('state',G)}}
 function changed(){push();sound();draw()}
 function onInput(m){
   if(!/^[A-Z]{10}$/.test(m.id||'')||G.kicked.includes(m.id))return;
@@ -185,6 +190,8 @@ function take(id,a){
   else if(G.ph==='b'&&id===G.holder){const o=G.players.filter(p=>p.on||p.id===id),i=o.findIndex(p=>p.id===id);G.holder=o[(i+1)%o.length].id;G.k++;G.done={}}
   else if(G.ph==='q'&&t==='wop'&&id===G.turn&&['wahrheit','pflicht'].includes(a)){const c=cardOf(a),b=pick(G.players.filter(p=>p.id!==id&&p.on))||P(id);G.card={typ:'wop',art:a,text:c.text.replaceAll('{B}',()=>b.n)};G.ph='d';G.done={}}
   else if(G.ph==='q'&&t==='imp'&&G.duo&&G.in.includes(id)&&id!==G.imp&&['ok','x'].includes(a))result([a==='ok'?id:G.imp],'duo');
+  else if(t==='stirn'&&id===G.turn&&G.ph==='q'&&a==='go'){G.ph='s';G.ok=0;G.done={};G.card=cardOf('stirn');H.end=Date.now()+60000;fuse()}
+  else if(G.ph==='s'&&id===G.turn&&['ok','x'].includes(a)){if(a==='ok')G.ok++;G.k++;G.done={};G.card=cardOf('stirn')}
   else if(G.ph==='d'&&id===G.turn)result(a==='x'?[id]:[],a==='x'?'gekniffen':'geschafft');
 }
 const voting=()=>G.ph==='v'||G.ph==='q'&&['nie','wer','eod'].includes(G.card?.typ);
@@ -214,7 +221,7 @@ function nextCard(){
   let t=G.game;if(t==='mix'){const o=['wer','eod'],l=['nie','nie',...o].filter(x=>x==='nie'||x!==H.last);t=H.last==='nie'&&Math.random()<.6?pick(o):pick(l);H.last=t}
   Object.assign(G,{n:G.n+1,k:0,ph:'q',done:{},res:null,holder:null,imp:null,turn:null,first:null});
   const on=G.players.filter(p=>p.on);
-  if(t==='wop'){const m=Math.min(...on.map(p=>p.t||0)),p=pick(on.filter(p=>(p.t||0)===m));p.t=(p.t||0)+1;G.turn=p.id;G.card={typ:'wop'}}
+  if(t==='wop'||t==='stirn'){const m=Math.min(...on.map(p=>p.t||0)),p=pick(on.filter(p=>(p.t||0)===m));p.t=(p.t||0)+1;G.turn=p.id;G.card={typ:t}}
   else G.card=cardOf(t);
   if(t==='imp'){G.imp=pick(on).id;G.first=pick(on).id;G.in=on.map(p=>p.id);G.duo=on.length===2}
   changed();
@@ -222,7 +229,7 @@ function nextCard(){
 function ignite(){
   G.ph='b';G.k=0;G.done={};G.holder=pick(G.players.filter(p=>p.on)).id;H.end=Date.now()+18000+Math.random()*32000;fuse();changed();
 }
-function fuse(){clearTimeout(bombT);bombT=setTimeout(()=>{if(G.ph==='b'){result([G.holder],'bumm');changed()}},Math.max(0,H.end-Date.now()))}
+function fuse(){clearTimeout(bombT);bombT=setTimeout(()=>{if(G.ph==='b'){result([G.holder],'bumm');changed()}else if(G.ph==='s'){result(G.ok<5?[G.turn]:[],'zeit');changed()}},Math.max(0,H.end-Date.now()))}
 
 /* ---------- Einstieg ---------- */
 function begin(role,code){
@@ -239,7 +246,8 @@ const link=()=>location.origin+location.pathname+'#'+me.code;
 let qr={};function qrSvg(){if(qr.c!==me.code){qr={c:me.code,s:''};try{const q=qrcode(0,'M');q.addData(link());q.make();qr.s=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch{}}return qr.s}
 
 /* ---------- Anzeige ---------- */
-let html='';
+let remAt=0,html='';
+const secs=()=>{const e=$('secs');if(e&&G)e.textContent=Math.ceil(Math.max(0,(G.rem||0)-(Date.now()-remAt))/1000)};setInterval(secs,200);
 function draw(msg){
   let bg='#150810',fg='#fff7ee',h;
   if(!me.role){bg='#ff5a45';fg='#150810';h=vHome(msg)}
@@ -253,15 +261,15 @@ function draw(msg){
   $('app').style.setProperty('--bg',bg);$('app').style.setProperty('--fg',fg);
   document.querySelector('meta[name=theme-color]').content=bg;
   $('menu').hidden=!me.role||!G||(host()&&G.ph==='lobby');$('menu').textContent=menuOpen?'Zurück':host()?'Menü':'Verlassen';$('menu').className=fg==='#150810'?'ink':'';
-  if(h===html)return; html=h;
+  if(h===html)return; html=h;queueMicrotask(secs);
   const f=document.activeElement?.id,val=f&&$(f)?.value;main.innerHTML=h;if(f&&$(f)){$(f).focus();if(val!==undefined)$(f).value=val}
 }
 const btn=(a,t,c='',x='')=>`<button data-a="${a}" class="${c}" ${x}>${t}</button>`;
 function vHome(msg){
   const inv=codeOk(hash)&&!me.left?hash:'';
-  return `<div class="home pad"><h1>${inv?'Spiel mit!':'Prost, Runde!'}</h1><p>${msg?esc(msg):inv?`Du wurdest in die Runde ${inv} eingeladen. Wie heißt du?`:'Sieben Partyspiele, bei denen jeder auf dem eigenen Handy mitspielt. Ohne App und ohne Anmeldung.'}</p>
+  return `<div class="home pad"><h1>${inv?'Spiel mit!':'Prost, Runde!'}</h1><p>${msg?esc(msg):inv?`Du wurdest in die Runde ${inv} eingeladen. Wie heißt du?`:'Partyspiele für heute Abend, ohne Anmeldung. Jeder mit dem eigenen Handy oder alle mit einem.'}</p>
   <input id="name" maxlength="14" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" value="${esc(me.name)}">
-  ${inv?btn('join','Mitspielen','cta')+btn('nohash','Lieber eigene Runde starten','ink'):btn('new','Neue Runde starten','cta')+`<input id="code" maxlength="5" placeholder="Oder Code eingeben" aria-label="Runden-Code" autocomplete="off" autocapitalize="characters">`+btn('join','Runde beitreten','ink')}
+  ${inv?btn('join','Mitspielen','cta')+btn('nohash','Lieber eigene Runde starten','ink'):btn('new','Neue Runde starten','cta')+`<input id="code" maxlength="5" placeholder="Oder Code eingeben" aria-label="Runden-Code" autocomplete="off" autocapitalize="characters">`+btn('join','Runde beitreten','ink')+'<a class="solo" href="ein-handy.html"><b>Ein Handy für alle</b>Herumreichen statt verbinden. Hier geht es direkt los.</a>'}
   <p class="note">Namen und Antworten gehen nur zwischen euren Handys hin und her und werden auf keinem Server gespeichert. Jeder trinkt, was er mag, Wasser zählt auch.</p></div>`;
 }
 function chips(kick){return `<div class="chips">${G.players.map(p=>kick&&p.id!==me.id?`<button class="chip ${p.on?'':'off'}" style="--c:${col(p.id)}" data-a="kick:${p.id}" aria-label="${esc(p.n)} entfernen">${esc(p.n)} ×</button>`:`<span class="chip ${p.on?'':'off'}" style="--c:${col(p.id)}">${esc(p.n)}</span>`).join('')}</div>`}
@@ -273,7 +281,7 @@ function vLobby(){
   <div><h2>${on===1?'Noch niemand da':on+' sind dabei'}</h2><p style="margin:4px 0 12px">Zum Entfernen antippen.</p>${chips(true)}</div>
   <div><h2 style="margin-bottom:12px">Was spielt ihr?</h2><div class="tiles">${Object.entries(GAMES).map(([k,x])=>`<button data-a="game:${k}" class="${k==='mix'?'wide':''}" style="--c:${x.c}" aria-pressed="${k===G.game}"><b>${x.n}</b><span>${x.d}</span></button>`).join('')}</div></div>
   <div><h2 style="margin-bottom:12px">Wie frech?</h2><div class="seg">${LV.map((l,i)=>`<button data-a="lv:${i}" aria-pressed="${i===G.lv}">${l}</button>`).join('')}</div><p class="note" style="margin-top:8px">${['Für alle am Tisch, auch Kinder.','Lustig und peinlich, für Erwachsene.','Flirten und Geheimnisse, nur für Erwachsene.'][G.lv]}</p></div></div>
-  <div class="bar"><div class="pad">${few?`<p id="few" role="status" style="text-align:center;margin-bottom:10px;font-weight:700">${on===1?'Bisher ist nur dein Handy dabei.':`${on} Handys sind dabei.`} ${g.n} geht ab ${g.min}.</p>`+btn('invite','Gäste einladen','cta'):btn('start',`${g.n} starten`,'cta')}${on===1?'<p style="text-align:center;margin-top:10px"><a href="https://claude.ai/artifact/9Da4JzvkTvRBFhCoBTcg1p" style="color:inherit">Nur ein Handy? Hier geht’s zur Version zum Herumreichen</a></p>':''}</div></div>`;
+  <div class="bar"><div class="pad">${few?`<p id="few" role="status" style="text-align:center;margin-bottom:10px;font-weight:700">${on===1?'Bisher ist nur dein Handy dabei.':`${on} Handys sind dabei.`} ${g.n} geht ab ${g.min}.</p>`+btn('invite','Gäste einladen','cta'):btn('start',`${g.n} starten`,'cta')}${on===1?'<p style="text-align:center;margin-top:10px"><a href="ein-handy.html" style="color:inherit">Nur ein Handy? Dann reicht es herum</a></p>':''}</div></div>`;
 }
 function vMenu(){return `<div class="stack pad"><h1>Menü</h1>${btn('lobby','Spiel oder Stufe wechseln','cta')}${btn('end','Endstand zeigen')}<div><h2>Noch jemand dazu?</h2><p style="margin:4px 0 12px">Neue Gäste können jederzeit einsteigen.</p><div class="join"><div>${qrSvg()}</div><div class="huge code">${esc(me.code)}</div></div></div>${chips(true)}${btn('close','Runde ganz beenden')}</div>`}
 function vEnd(){
@@ -299,16 +307,19 @@ function vRound(){
   else if(t==='bombe'){
     if(ph==='q'){top=`<div class="huge">${esc(c.text)}</div>${BOMB()}<p>Wer die Bombe auf dem Handy hat, nennt schnell etwas Passendes und wirft sie weiter.</p>`;low=host()?'':'<p class="status">Macht euch bereit.</p>';hb=btn('ignite','Zünden','cta')}
     else{const m=G.holder===me.id;top=`<p class="kind">${esc(c.text)}</p>${m?BOMB('shake'):''}<div class="huge">${m?'Du hast die Bombe!':esc(nm(G.holder))+' hat die Bombe'}</div>`;low=m?btn('act:go','Weiterwerfen','cta',mine?'disabled':''):'<p class="status">Halt dich bereit.</p>';hb=''}}
+  else if(t==='stirn'){const m=G.turn===me.id,w=esc(nm(G.turn));
+    if(ph==='q'){top=`<div class="huge">${m?'Du erklärst!':w+' erklärt'}</div><p>${m?'Du siehst gleich Begriffe. Erklär sie oder spiel sie vor, ohne das Wort zu sagen.':'Ruft einfach rein, was es sein könnte.'} 60 Sekunden, unter fünf Treffern wird getrunken.</p>`;low=m?btn('act:go','60 Sekunden starten','cta'):''}
+    else{top=`<p class="kind">Noch <span id="secs"></span> Sekunden, ${G.ok} erraten</p><div class="huge">${m?esc(c.text):w+' erklärt. Ruft rein!'}</div>`;low=m?`<div class="two">${btn('act:ok','Erraten','pick',mine?'disabled':'')}${btn('act:x','Nächster','pick',mine?'disabled':'')}</div>`:'';hb=''}}
   else if(t==='wop'){const m=G.turn===me.id,w=esc(nm(G.turn));
     if(ph==='q'){top=`<div class="huge">${m?'Du bist dran!':w+' ist dran'}</div><p>${m?'Was nimmst du?':'Wahrheit oder Pflicht?'}</p>`;low=m?`<div class="two">${btn('act:wahrheit','Wahrheit','pick')}${btn('act:pflicht','Pflicht','pick')}</div>`:''}
     else{top=`<p class="kind">${w}, ${c.art==='pflicht'?'Pflicht':'Wahrheit'}</p><div class="huge ${long(c.text)}">${esc(c.text)}</div>`;low=m?`<div class="two">${btn('act:ok','Geschafft','pick')}${btn('act:x','Ich trinke lieber','pick')}</div>`:''}}
-  const hostRow=host()&&(ph!=='b')?`<div class="host">${ph==='r'?'':btn('next','Andere Karte')}${hb}</div>`:'';
-  return `<div class="card pad">${ph==='r'||t==='bombe'&&ph==='b'||t==='wop'&&ph==='d'?'':`<p class="kind">${GAMES[t].n}</p>`}${top}</div>${low||hostRow?`<div class="sheet"><div class="pad">${low}${hostRow}</div></div>`:''}`;
+  const hostRow=host()&&ph!=='b'&&ph!=='s'?`<div class="host">${ph==='r'?'':btn('next','Andere Karte')}${hb}</div>`:'';
+  return `<div class="card pad">${ph==='r'||t==='bombe'&&ph==='b'||ph==='s'||t==='wop'&&ph==='d'?'':`<p class="kind">${GAMES[t].n}</p>`}${top}</div>${low||hostRow?`<div class="sheet"><div class="pad">${low}${hostRow}</div></div>`:''}`;
 }
 function vResult(c){
   const r=G.res,d=r.drink,m=d.includes(me.id),mx=Math.max(1,...(r.rows||[]).map(x=>x.ids.length));
-  const head=m?'Schluck für dich!':r.kind==='bumm'?`Bumm! ${esc(nm(d[0]))} trinkt`:r.kind==='geschafft'?`${esc(nm(G.turn))} hat’s gemacht!`:r.kind==='gekniffen'?`${esc(nm(d[0]))} trinkt`:/^eod/.test(r.kind)&&!d.length?'Niemand trinkt':r.kind==='erwischt'?'Erwischt!':r.kind==='entkommen'?'Dein Bluff hat geklappt!':r.kind==='wer'&&d.length?`${names(d)}!`:'Glück gehabt';
-  const sub=r.kind==='erwischt'||r.kind==='entkommen'?`${esc(nm(G.imp))} war der Hochstapler. Das Wort war „${esc(c.text)}“.`:r.kind==='duo'?`Das Wort war „${esc(c.text)}“.`:r.kind==='eod2'?(d.length?'Nicht einig, also trinkt ihr beide.':'Ihr seid euch einig!'):r.kind==='eod'?(d.length?'Die Minderheit trinkt.':'Kein klarer Verlierer.'):c.text?esc(c.text):'';
+  const head=m?'Schluck für dich!':r.kind==='bumm'?`Bumm! ${esc(nm(d[0]))} trinkt`:r.kind==='zeit'?(d.length?`${esc(nm(d[0]))} trinkt`:'Stark erklärt!'):r.kind==='geschafft'?`${esc(nm(G.turn))} hat’s gemacht!`:r.kind==='gekniffen'?`${esc(nm(d[0]))} trinkt`:/^eod/.test(r.kind)&&!d.length?'Niemand trinkt':r.kind==='erwischt'?'Erwischt!':r.kind==='entkommen'?'Dein Bluff hat geklappt!':r.kind==='wer'&&d.length?`${names(d)}!`:'Glück gehabt';
+  const sub=r.kind==='erwischt'||r.kind==='entkommen'?`${esc(nm(G.imp))} war der Hochstapler. Das Wort war „${esc(c.text)}“.`:r.kind==='zeit'?`${esc(nm(G.turn))} hat ${G.ok} ${G.ok===1?'Begriff':'Begriffe'} geschafft.`:r.kind==='duo'?`Das Wort war „${esc(c.text)}“.`:r.kind==='eod2'?(d.length?'Nicht einig, also trinkt ihr beide.':'Ihr seid euch einig!'):r.kind==='eod'?(d.length?'Die Minderheit trinkt.':'Kein klarer Verlierer.'):c.text?esc(c.text):'';
   const rows=(r.rows||[]).map(x=>`<div class="r"><i style="width:${x.ids.length/mx*100}%"></i><span>${esc(x.n)}<small>${names(x.ids)}</small></span><span>${x.ids.length}</span></div>`).join('');
   return `<div class="huge">${head}</div>${r.kind==='bumm'?BOMB():''}<p>${sub}</p><div class="rows">${rows}</div>`;
 }
@@ -342,7 +353,7 @@ tick();setInterval(tick,1000);
 
 /* Nach dem Neuladen wieder in dieselbe Runde */
 if(me.role&&codeOk(me.code)&&(!codeOk(hash)||hash===me.code)&&(me.role==='guest'||me.G&&Date.now()-me.at<432e5)){
-  if(host()){G=me.G;H=me.H;H.seen={};G.players.forEach(p=>H.seen[p.id]=Date.now());if(G.ph==='b')fuse()}else lastState=Date.now();
+  if(host()){G=me.G;H=me.H;H.seen={};G.players.forEach(p=>H.seen[p.id]=Date.now());if('bs'.includes(G.ph))fuse()}else lastState=Date.now();
   wake();connect();
 }else if(me.role)me={id:me.id,name:me.name};
 delete me.left;draw();
