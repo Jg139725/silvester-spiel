@@ -36,3 +36,26 @@ window.MODI = {
 const burst = (x, y, r, n, c) => { let o = ''; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, k = i % 2 ? 1 : .72, w = i % 2 ? 5 : 3.5, q = f => [(x + Math.cos(a) * r * f * k).toFixed(1), (y + Math.sin(a) * r * f * k + f * f * r * .12).toFixed(1)], e = q(1.13); o += `<path d="M${q(.28).join(' ')}Q${q(.7).join(' ')} ${q(1).join(' ')}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/><circle cx="${e[0]}" cy="${e[1]}" r="${w}" fill="${c}"/>`; } return o; };
 window.HIMMEL = `<svg class="sky" viewBox="0 0 400 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g opacity=".4">${burst(205, 70, 60, 16, '#d8324a')}</g>${burst(90, 130, 88, 20, '#ff5a45')}${burst(310, 165, 108, 24, '#ffd23f')}${burst(185, 285, 46, 14, '#46e6d6')}</svg>`;
 }
+
+// Miau, wenn die Bombe hochgeht: Stimme mit Tonbogen, dazu zwei wandernde Vokalfilter (i, a, u)
+const MIAU = (ac, start = .3) => {
+  try {
+    const t = ac.currentTime + start, ende = t + 1.15;
+    const bogen = (p, punkte) => { p.setValueAtTime(punkte[0][1], t); punkte.slice(1).forEach(([s, w]) => p.linearRampToValueAtTime(w, t + s)); };
+    const o = ac.createOscillator(), laut = ac.createGain(), grenze = ac.createDynamicsCompressor();
+    o.type = 'sawtooth';
+    bogen(o.frequency, [[0, 480], [.22, 760], [.5, 700], [1.1, 390]]);
+    const zittern = ac.createOscillator(), tiefe = ac.createGain();
+    zittern.frequency.value = 7; tiefe.gain.value = 14;
+    zittern.connect(tiefe).connect(o.frequency);
+    bogen(laut.gain, [[0, .0001], [.08, .5], [.35, 1], [.7, .8], [1.12, .0001]]);
+    [[[[0, 480], [.18, 520], [.42, 1050], [.7, 950], [1.1, 420]], 5, 1.5], [[[0, 2500], [.18, 2400], [.42, 1650], [.7, 1400], [1.1, 800]], 7, 1]].forEach(([weg, q, v]) => {
+      const f = ac.createBiquadFilter(), g = ac.createGain();
+      f.type = 'bandpass'; f.Q.value = q; g.gain.value = v;
+      bogen(f.frequency, weg);
+      o.connect(f).connect(g).connect(laut);
+    });
+    laut.connect(grenze).connect(ac.destination);
+    o.start(t); zittern.start(t); o.stop(ende); zittern.stop(ende);
+  } catch {}
+};

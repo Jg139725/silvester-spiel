@@ -75,7 +75,7 @@ main{flex:1;display:flex;flex-direction:column}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="karten.js?v=5"></script>
-<script src="spiele.js?v=6"></script>
+<script src="spiele.js?v=7"></script>
 <script>
 {
 /* Aufbau: Das Handy des Gastgebers hält den Spielstand G und schickt ihn an alle.
@@ -140,7 +140,7 @@ function onState(){
   if(pend){if(pend.key!==key())pend=null;else if((G.done?.[me.id]||0)<pend.seq)tx('in',pend)}
   sound(); draw();
 }
-function sound(){const k=key();if(k!==lastKey){if(lastKey&&G.ph==='r'&&G.res?.drink?.includes(me.id))navigator.vibrate?.([120,60,120]);if(G.ph==='b'&&G.holder===me.id)navigator.vibrate?.(80);if(G.ph==='r'&&['bombe','stirn'].includes(G.card?.typ))beep(70,1,'sawtooth',.3);peek=false;lastKey=k;scrollTo(0,0)}}
+function sound(){const k=key();if(k!==lastKey){if(lastKey&&G.ph==='r'&&G.res?.drink?.includes(me.id))navigator.vibrate?.([120,60,120]);if(G.ph==='b'&&G.holder===me.id)navigator.vibrate?.(80);if(G.ph==='r'&&['bombe','stirn'].includes(G.card?.typ)){beep(70,1,'sawtooth',.3);if(G.card.typ==='bombe'&&ac)MIAU(ac)}peek=false;lastKey=k;scrollTo(0,0)}}
 let ac=null;const beep=(f,d,t='square',v=.05)=>{try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}};
 addEventListener('pointerup',()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}});
 let tk=0;setInterval(()=>{if(G?.ph==='b'&&me.role)beep(++tk%2?900:680,.05)},600);
