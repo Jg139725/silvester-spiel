@@ -133,7 +133,7 @@ main{flex:1;display:flex;flex-direction:column}
   </div></div>
 </div>
 <script src="karten.js?v=3"></script>
-<script src="spiele.js?v=4"></script>
+<script src="spiele.js?v=5"></script>
 <script>
 {
 const $=i=>document.getElementById(i), pick=a=>a[Math.random()*a.length|0];
@@ -156,7 +156,7 @@ Object.assign(KINDS,{
  wahrheit:{n:'Wahrheit',c:'#4fe3d3',h:'Keine Antwort? Dann Glas antippen.'},
  pflicht:{n:'Pflicht',c:'#ffcf4a',h:'Gekniffen? Dann Glas antippen.'},
  eod:{n:'Entweder oder',c:'#d3c2ff',h:'Auf drei: Daumen hoch für oben, Daumen runter für unten. Die Minderheit tippt ihre Gläser an.'},
- imp:{n:'Hochstapler',c:'#ff8f7c',h:''},
+ imp:{n:'Imposter',c:'#ff8f7c',h:''},
  bombe:{n:'Tickende Bombe',c:'#ffcf4a',h:''},
  stirn:{n:'Stirnraten',c:'#4fe3d3',h:''}});
 const BOMB='<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="27" cy="36" r="19" fill="#2a0614"/><path d="M36 14l9 7-6 7-9-7z" fill="#5b1b36"/><path d="M41 17c3-8 9-8 12-5" fill="none" stroke="#7a1433" stroke-width="3"/><path d="M53 4l2 5 5 1-4 4 1 5-5-3-4 3 1-5-4-4 5-1z" fill="#ff4a3a"/><path d="M15 32c1-6 5-9 9-10" fill="none" stroke="#fff6ea" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -165,7 +165,7 @@ const GAMES={
  nie:{n:'Ich hab noch nie',d:'mit Aufgaben, Duellen und Regeln',c:'#fff6ea',i:ic('<path d="M19 5h22c3 21 1 33-11 34C18 38 16 26 19 5z" fill="#fff"/><path d="M18 16h24c0 15-3 23-12 23s-12-8-12-23z" fill="#f2b21d"/><path d="M19 5h22c3 21 1 33-11 34C18 38 16 26 19 5zM30 39v15M20 55h20" fill="none" stroke="#2a0614" stroke-width="3" stroke-linecap="round"/>')},
  wop:{n:'Wahrheit oder Pflicht',d:'der Klassiker',c:'#ffa3b8',i:ic('<path d="M4 8h34v23H20l-9 8v-8H4z" fill="#fff6ea"/><path d="M24 24h32v22h-6v8l-9-8H24z" fill="#c62a4a"/><path d="M41 28l-6 9h5l-1 6 7-9h-5z" fill="#ffcf4a"/><path d="M11 16h20M11 23h9" stroke="#2a0614" stroke-width="3" stroke-linecap="round"/>')},
  eod:{n:'Entweder oder',d:'die Minderheit trinkt',c:'#d3c2ff',i:ic('<path d="M30 6v48" stroke="#2a0614" stroke-width="4" stroke-linecap="round"/><path d="M28 10H12l-8 7 8 7h16z" fill="#c62a4a"/><path d="M32 28h16l8 7-8 7H32z" fill="#fff6ea"/>')},
- imp:{n:'Hochstapler',d:'einer kennt das Wort nicht',c:'#ff8f7c',i:ic('<path d="M17 8h26l3 20H14z" fill="#2a0614"/><path d="M4 27h52v6H4z" fill="#2a0614"/><path d="M13 33h34c0 15-7 22-17 22S13 48 13 33z" fill="#fff6ea"/><path d="M15 36h13v7H17zM32 36h13l-2 7H32z" fill="#2a0614"/><path d="M15 22h30" stroke="#c62a4a" stroke-width="5"/>')},
+ imp:{n:'Imposter',d:'einer kennt das Wort nicht',c:'#ff8f7c',i:ic('<path d="M17 8h26l3 20H14z" fill="#2a0614"/><path d="M4 27h52v6H4z" fill="#2a0614"/><path d="M13 33h34c0 15-7 22-17 22S13 48 13 33z" fill="#fff6ea"/><path d="M15 36h13v7H17zM32 36h13l-2 7H32z" fill="#2a0614"/><path d="M15 22h30" stroke="#c62a4a" stroke-width="5"/>')},
  bombe:{n:'Tickende Bombe',d:'schnell antworten, weitergeben',c:'#ffcf4a',i:BOMB},
  stirn:{n:'Stirnraten',d:'60 Sekunden, Handy an die Stirn',c:'#4fe3d3',i:ic('<circle cx="30" cy="35" r="21" fill="#fff6ea"/><path d="M8 11h44v17H8z" fill="#2a0614"/><path d="M13 16h34v7H13z" fill="#ffcf4a"/><circle cx="22" cy="37" r="3" fill="#2a0614"/><circle cx="38" cy="37" r="3" fill="#2a0614"/><path d="M22 45c5 5 11 5 16 0" fill="none" stroke="#2a0614" stroke-width="3" stroke-linecap="round"/>')}};
 /* Reihenfolge sorgt für Abwechslung, gut die Hälfte bleibt das Original */
@@ -223,7 +223,7 @@ Höchstens 22 Wörter pro Karte.
 Format: {"typ":"wahrheit","text":"…"}`,
 eod:`Schreibe 20 Dilemmas für „Entweder oder“. Beide Möglichkeiten sollen ähnlich verlockend oder ähnlich schlimm sein, damit sich die Runde wirklich spaltet. Höchstens 11 Wörter je Möglichkeit, ohne das Wort „oder“ am Anfang.
 Format: {"typ":"eod","a":"…","b":"…"}`,
-imp:`Schreibe 16 geheime Wörter für ein Hochstapler-Spiel: Alle kennen das Wort, nur eine Person nicht, reihum sagt jeder einen Hinweis. Bekannte, konkrete Begriffe (ein Wort, höchstens zwei), zu denen man viel sagen kann. "tipp" ist eine grobe Kategorie, die das Wort nicht verrät.
+imp:`Schreibe 16 geheime Wörter für ein Imposter-Spiel: Alle kennen das Wort, nur eine Person nicht, reihum sagt jeder einen Hinweis. Bekannte, konkrete Begriffe (ein Wort, höchstens zwei), zu denen man viel sagen kann. "tipp" ist eine grobe Kategorie, die das Wort nicht verrät.
 Format: {"typ":"imp","text":"Raclette","tipp":"Essen"}`,
 bombe:`Schreibe 20 Kategorien für „Tickende Bombe“: Reihum nennt jeder schnell einen passenden Begriff. Zu jeder Kategorie muss es mindestens 15 Antworten geben. Mische einfache und witzige Kategorien. Nur die Kategorie im Plural, höchstens 8 Wörter, ohne „Nenne“.
 Format: {"typ":"bombe","text":"Ausreden fürs Zuspätkommen"}`,
@@ -342,11 +342,11 @@ function view(c){
   if(t==='eod')return {html:`<span class="opt">${esc(c.a)}</span><span class="or">oder</span><span class="opt">${esc(c.b)}</span>`,hint:S.pl.length===2?'Auf drei: Daumen hoch für oben, Daumen runter für unten. Nicht einig? Dann trinkt ihr beide.':''};
   if(t==='imp'){const duo=c.order.length===2;
     if(p.s==='pass'){const o=c.order[p.i];if(!p.open)return {html:`Gib das Handy an ${esc(o.n)}`,hint:'Nur diese Person darf gleich hinschauen.',btns:[['open','Aufdecken']],lock:1};
-      return {html:o.id===c.imp?(duo?'Du rätst!':'Du bist der Hochstapler!'):esc(c.text),hint:duo?(o.id===c.imp?`Kategorie: ${c.tipp}. Gleich bekommst du Hinweise.`:'Das ist das geheime Wort. Gib gleich bis zu fünf Hinweise, je ein Wort.'):o.id===c.imp?`Lass dir nichts anmerken. Kategorie: ${c.tipp}`:'Das ist das geheime Wort. Eine Person kennt es nicht.',btns:[['shut','Verdecken']],lock:1}}
+      return {html:o.id===c.imp?(duo?'Du rätst!':'Du bist der Imposter!'):esc(c.text),hint:duo?(o.id===c.imp?`Kategorie: ${c.tipp}. Gleich bekommst du Hinweise.`:'Das ist das geheime Wort. Gib gleich bis zu fünf Hinweise, je ein Wort.'):o.id===c.imp?`Lass dir nichts anmerken. Kategorie: ${c.tipp}`:'Das ist das geheime Wort. Eine Person kennt es nicht.',btns:[['shut','Verdecken']],lock:1}}
     if(duo){const g=esc(c.order.find(o=>o.id===c.imp).n);if(p.s==='talk')return {html:`${g} rät`,hint:`${c.order.find(o=>o.id!==c.imp).n} gibt bis zu fünf Hinweise, je ein Wort. Nach jedem darf einmal geraten werden.`,btns:[['solve','Auflösen']],lock:1};
       return {html:`Das Wort war „${esc(c.text)}“`,hint:`Erraten? Dann trinkt ${c.order.find(o=>o.id!==c.imp).n}. Sonst trinkt ${c.order.find(o=>o.id===c.imp).n}.`}}
     if(p.s==='talk')return {html:`${esc(c.first)} fängt an`,hint:'Sagt reihum je einen Hinweis zum Wort, zwei Runden lang. Nicht zu eindeutig! Dann zeigen alle auf drei auf die verdächtigste Person.',btns:[['solve','Auflösen']],lock:1};
-    return {html:`${esc(c.order.find(o=>o.id===c.imp).n)} war es! Das Wort war „${esc(c.text)}“.`,hint:'Erwischt? Dann trinkt der Hochstapler. Sonst trinken alle anderen.'}}
+    return {html:`${esc(c.order.find(o=>o.id===c.imp).n)} war es! Das Wort war „${esc(c.text)}“.`,hint:'Erwischt? Dann trinkt der Imposter. Sonst trinken alle anderen.'}}
   if(t==='bombe'){
     if(p.s==='ready')return {html:esc(c.text),hint:'Nennt reihum etwas Passendes und gebt sofort das Handy weiter. Keine Wiederholungen!',btns:[['light','Zünden']],pic:1};
     if(p.s==='run')return {html:esc(c.text),hint:'Antworten und weitergeben!',pic:2,lock:1};

@@ -74,7 +74,7 @@ main{flex:1;display:flex;flex-direction:column}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="karten.js?v=3"></script>
-<script src="spiele.js?v=4"></script>
+<script src="spiele.js?v=5"></script>
 <script>
 {
 /* Aufbau: Das Handy des Gastgebers hält den Spielstand G und schickt ihn an alle.
@@ -89,7 +89,7 @@ const GAMES={
  nie:{r:['Alle lesen den Satz und tippen geheim.','Sobald alle fertig sind, wird aufgedeckt.','Wer es schon gemacht hat, trinkt.']},
  eod:{r:['Zwei Möglichkeiten, du musst dich entscheiden.','Alle tippen geheim, dann wird aufgedeckt.','Die Minderheit trinkt. Zu zweit trinkt ihr, wenn ihr euch nicht einig seid.']},
  wer:{r:['Zu jeder Frage stimmt ihr geheim über eine Person ab.','Wer die meisten Stimmen hat, trinkt.']},
- imp:{r:['Alle sehen ein geheimes Wort, nur einer nicht.','Reihum sagt jeder einen Hinweis. Dann stimmt ihr ab, wer blufft.','Erwischt: Der Hochstapler trinkt. Sonst trinken die anderen.']},
+ imp:{r:['Alle sehen ein geheimes Wort, nur einer nicht.','Reihum sagt jeder einen Hinweis. Dann stimmt ihr ab, wer blufft.','Erwischt: Der Imposter trinkt. Sonst trinken die anderen.']},
  bombe:{r:['Die Bombe liegt auf einem Handy.','Nenn etwas Passendes zur Kategorie und wirf sie weiter.','Bei wem sie explodiert, der trinkt.']},
  wop:{r:['Reihum wählt jeder Wahrheit oder Pflicht.','Wer kneift, trinkt.']},
  stirn:{r:['Einer sieht Begriffe und erklärt sie 60 Sekunden lang.','Die anderen rufen rein, was es sein könnte.','Weniger als fünf Treffer: Der Erklärer trinkt.']}};
@@ -311,7 +311,7 @@ function vRound(){
   else if(t==='imp'){
     const im=G.imp===me.id,inn=G.in.includes(me.id);
     if(ph==='q'&&G.duo&&inn){top=im?`<div class="huge">Du rätst!</div><p>Kategorie: ${esc(c.tipp)}. ${esc(nm(G.in.find(i=>i!==me.id)))} gibt dir bis zu fünf Hinweise, je ein Wort. Nach jedem darfst du einmal raten.</p>`:`<button class="word" data-a="peek">${peek?`<span class="huge">${esc(c.text)}</span><span>Gib bis zu fünf Hinweise, je ein Wort.</span>`:'<span class="huge">Antippen</span><span>Hier steht das geheime Wort. Schirm ab!</span>'}</button><p>${esc(nm(G.imp))} muss das Wort erraten. Klappt es, trinkst du. Sonst trinkt ${esc(nm(G.imp))}.</p>`;low=im?'':`<div class="two">${btn('act:ok','Erraten','pick')}${btn('act:x','Nicht erraten','pick')}</div>`}
-    else if(ph==='q'){top=!inn?`<div class="huge">Ab der nächsten Runde bist du dabei</div>`:`<button class="word" data-a="peek">${peek?(im?`<span class="huge">Du bist der Hochstapler!</span><span>Kategorie: ${esc(c.tipp)}. Lass dir nichts anmerken.</span>`:`<span class="huge">${esc(c.text)}</span><span>Einer am Tisch kennt das Wort nicht.</span>`):'<span class="huge">Antippen</span><span>Hier steht dein geheimes Wort. Schirm ab!</span>'}</button><p>${G.first===me.id?'Du fängst':esc(nm(G.first))+' fängt'} an. Sagt reihum je einen Hinweis zum Wort, zwei Runden lang. Nicht zu eindeutig!</p>`;low=host()?'':'<p class="status">Wenn alle dran waren, startet der Gastgeber die Abstimmung.</p>';hb=btn('vote','Abstimmen','cta')}
+    else if(ph==='q'){top=!inn?`<div class="huge">Ab der nächsten Runde bist du dabei</div>`:`<button class="word" data-a="peek">${peek?(im?`<span class="huge">Du bist der Imposter!</span><span>Kategorie: ${esc(c.tipp)}. Lass dir nichts anmerken.</span>`:`<span class="huge">${esc(c.text)}</span><span>Einer am Tisch kennt das Wort nicht.</span>`):'<span class="huge">Antippen</span><span>Hier steht dein geheimes Wort. Schirm ab!</span>'}</button><p>${G.first===me.id?'Du fängst':esc(nm(G.first))+' fängt'} an. Sagt reihum je einen Hinweis zum Wort, zwei Runden lang. Nicht zu eindeutig!</p>`;low=host()?'':'<p class="status">Wenn alle dran waren, startet der Gastgeber die Abstimmung.</p>';hb=btn('vote','Abstimmen','cta')}
     else{top='<div class="huge">Wer blufft?</div><p>Tippt auf die Person, die das Wort nicht kennt.</p>';low=people+status;hb=btn('reveal','Aufdecken')}}
   else if(t==='bombe'){
     if(ph==='q'){top=`<div class="huge">${esc(c.text)}</div>${BOMB()}<p>Wer die Bombe auf dem Handy hat, nennt schnell etwas Passendes und wirft sie weiter.</p>`;low=host()?'':'<p class="status">Macht euch bereit.</p>';hb=btn('ignite','Zünden','cta')}
@@ -328,7 +328,7 @@ function vRound(){
 function vResult(c){
   const r=G.res,d=r.drink,m=d.includes(me.id),mx=Math.max(1,...(r.rows||[]).map(x=>x.ids.length));
   const head=m?'Schluck für dich!':r.kind==='bumm'?`Bumm! ${esc(nm(d[0]))} trinkt`:r.kind==='zeit'?(d.length?`${esc(nm(d[0]))} trinkt`:'Stark erklärt!'):r.kind==='geschafft'?`${esc(nm(G.turn))} hat’s gemacht!`:r.kind==='gekniffen'?`${esc(nm(d[0]))} trinkt`:/^eod/.test(r.kind)&&!d.length?'Niemand trinkt':r.kind==='erwischt'?'Erwischt!':r.kind==='entkommen'?'Dein Bluff hat geklappt!':r.kind==='wer'&&d.length?`${names(d)}!`:'Glück gehabt';
-  const sub=r.kind==='erwischt'||r.kind==='entkommen'?`${esc(nm(G.imp))} war der Hochstapler. Das Wort war „${esc(c.text)}“.`:r.kind==='zeit'?`${esc(nm(G.turn))} hat ${G.ok} ${G.ok===1?'Begriff':'Begriffe'} geschafft.`:r.kind==='duo'?`Das Wort war „${esc(c.text)}“.`:r.kind==='eod2'?(d.length?'Nicht einig, also trinkt ihr beide.':'Ihr seid euch einig!'):r.kind==='eod'?(d.length?'Die Minderheit trinkt.':'Kein klarer Verlierer.'):c.text?esc(c.text):'';
+  const sub=r.kind==='erwischt'||r.kind==='entkommen'?`${esc(nm(G.imp))} war der Imposter. Das Wort war „${esc(c.text)}“.`:r.kind==='zeit'?`${esc(nm(G.turn))} hat ${G.ok} ${G.ok===1?'Begriff':'Begriffe'} geschafft.`:r.kind==='duo'?`Das Wort war „${esc(c.text)}“.`:r.kind==='eod2'?(d.length?'Nicht einig, also trinkt ihr beide.':'Ihr seid euch einig!'):r.kind==='eod'?(d.length?'Die Minderheit trinkt.':'Kein klarer Verlierer.'):c.text?esc(c.text):'';
   const rows=(r.rows||[]).map(x=>`<div class="r"><i style="width:${x.ids.length/mx*100}%"></i><span>${esc(x.n)}<small>${names(x.ids)}</small></span><span>${x.ids.length}</span></div>`).join('');
   return `<div class="huge">${head}</div>${r.kind==='bumm'?BOMB():''}<p>${sub}</p><div class="rows">${rows}</div>`;
 }
