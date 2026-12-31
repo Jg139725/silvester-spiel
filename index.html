@@ -70,7 +70,7 @@ main{flex:1;display:flex;flex-direction:column}
 <link rel="stylesheet" href="app.css?v=3">
 </head>
 <body>
-<div id="app"><header class="top"><button id="back" class="round" data-a="home" aria-label="Zurück" hidden></button><span id="clock"></span><span id="net" role="status" hidden>Verbinde …</span><button id="menu" class="round" data-a="menu" aria-label="Menü" hidden></button></header><main id="main"></main><div id="sheet" hidden></div></div>
+<div id="app"><header class="top"><button id="back" class="round" data-a="back" aria-label="Zurück" hidden></button><span id="clock"></span><span id="net" role="status" hidden>Verbinde …</span><button id="menu" class="round" data-a="menu" aria-label="Menü" hidden></button></header><main id="main"></main><div id="sheet" hidden></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="karten.js?v=3"></script>
@@ -233,10 +233,26 @@ function draw(msg){
   else{light=true;bg=G.ph==='r'&&G.res.drink.includes(me.id)?'#ff5a45':GAMES[G.card.typ].c;h=vRound()}
   const app=$('app');app.style.setProperty('--bg',bg);app.style.setProperty('--fg',light?'#150810':'#fff7ee');app.classList.toggle('onlight',light);
   document.querySelector('meta[name=theme-color]').content=bg;
-  $('menu').hidden=!me.role||!G;$('back').hidden=!!me.role||hs==='start'&&!invited();
+  $('menu').hidden=!me.role||!G;$('back').hidden=!me.role&&hs==='start'&&!invited();guard();
   if(h!==html){html=h;queueMicrotask(secs);main.innerHTML=h}
   drawSheet();
 }
+/* Zurück: Pfeil oben links und Zurück-Geste des Handys nehmen denselben Weg */
+const canBack=()=>!!sheet||!!me.role||hs!=='start'||invited();
+function goBack(){
+  if(sheet)return DO.shut();
+  if(!me.role)return DO.home();
+  if(!G)return leave();
+  if(!host()){if(G.ph==='end')return leave();sheet='leave';return draw()}
+  if(G.ph!=='lobby')return HOST.lobby();
+  if(step==='games')return DO.step('invite');
+  if(G.players.length<2)return leave();
+  sheet='leave';draw();
+}
+let guarded=false;
+const here=()=>location.pathname+location.search+(me.role?'#'+me.code:hash?'#'+hash:'');
+function guard(){if(!guarded&&canBack()){guarded=true;history.pushState(null,'',here())}}
+addEventListener('popstate',()=>{guarded=false;history.replaceState(null,'',here());if(canBack()){goBack();guard()}});
 function drawSheet(){
   if(sheet&&(!G||sheet==='game'&&(!host()||G.ph!=='lobby')))sheet='';
   const h=sheet?vSheet():'',box=$('sheet'),was=!box.hidden;
@@ -324,7 +340,7 @@ const DO={
  join(){const c=($('code')?.value||hash).trim().toUpperCase();if(!codeOk(c)){$('code').value='';$('code').placeholder='Der Code hat 5 Buchstaben';$('code').focus();return}if(getName())begin('guest',c)},
  home(){hash='';hs='start';note='';history.replaceState(null,'',location.pathname+location.search);draw()},
  hs(v){hs=v;note='';draw();scrollTo(0,0);main.querySelector('input')?.focus()},
- menu(){sheet='menu';draw()}, sheet(v){sheet=v;draw()}, shut(){sheet='';draw()},
+ back(){goBack()}, menu(){sheet='menu';draw()}, sheet(v){sheet=v;draw()}, shut(){sheet='';draw()},
  leave(){leave()},
  step(v){step=v;draw();scrollTo(0,0)},
  async copy(_,b){try{await navigator.clipboard.writeText(link());b.textContent='Kopiert!'}catch{b.textContent=link()}},

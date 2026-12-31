@@ -116,7 +116,7 @@ main{flex:1;display:flex;flex-direction:column}
       </div>
       <div class="table" id="playtable">
         <div id="glasses"></div>
-        <div class="acts"><button class="plain" id="back">Zurück</button><button class="plain" id="skip">Andere Karte</button><button class="go" id="next">Weiter</button></div>
+        <div class="acts"><button class="plain" id="prev" aria-label="Vorige Karte">Vorige</button><button class="plain" id="skip">Andere Karte</button><button class="go" id="next">Weiter</button></div>
         <div id="ai" hidden><span id="aitext" role="status"></span><button id="retry" hidden>KI erneut versuchen</button></div>
       </div>
     </section>
@@ -206,7 +206,12 @@ const REGELN={
 const COL=['#ff8a78','#46e6d6','#ffd23f','#c9b6ff','#ff9fbd','#9fe870','#7fc4ff','#ffb35c'];
 let step='names',sheet='';
 const face=(p,i,x)=>`<button class="face" data-id="${p.id}" style="--c:${COL[i%8]}" aria-label="${esc(p.n)}${x?' entfernen':', Leute ändern'}"><i>${esc([...p.n][0].toUpperCase())}</i><span>${esc(p.n)}${x?' ×':''}</span></button>`;
-function open_(v){sheet=v;$('sheet').className='fresh';$('sheet').hidden=!v;$('pGame').hidden=v!=='game';$('pMenu').hidden=v!=='menu';document.documentElement.classList.toggle('locked',!!v);if(v)$('sheet').firstElementChild.focus({preventScroll:true})}
+/* Zurück: Pfeil oben links und Zurück-Geste des Handys nehmen denselben Weg */
+let guarded=false;
+const canBack=()=>!!sheet||S.view!=='setup'||step==='games';
+function goBack(){if(sheet)return open_('');if(S.view!=='setup')return $('toSetup').onclick();step='names';render();scrollTo(0,0)}
+function guard(){if(!guarded&&canBack()){guarded=true;history.pushState(null,'',location.href)}}
+function open_(v){sheet=v;if(v)guard();$('sheet').className='fresh';$('sheet').hidden=!v;$('pGame').hidden=v!=='game';$('pMenu').hidden=v!=='menu';document.documentElement.classList.toggle('locked',!!v);if(v)$('sheet').firstElementChild.focus({preventScroll:true})}
 let ai={state:'idle',msg:'',until:0,ctl:null}, waiting=false;
 
 /* ---------- KI ---------- */
@@ -396,7 +401,7 @@ function render(anim){
   for(const v of ['setup','play','end'])$(v).hidden=S.view!==v;
   $('app').className=S.view==='play'?'on':'';
   $('app').style.setProperty('--bg',S.view==='play'?(waiting?KINDS[S.game]:KINDS[S.card?.typ]||KINDS.nie).c:'#150810');
-  $('menu').hidden=S.view!=='play';$('back').hidden=S.view!=='setup';$('app').classList.toggle('onlight',S.view==='play');
+  $('menu').hidden=S.view!=='play';guard();$('app').classList.toggle('onlight',S.view==='play');
   if(S.view==='setup'){
     $('sNames').hidden=step!=='names';$('sGames').hidden=step!=='games';
     $('names').innerHTML=S.pl.map((p,i)=>face(p,i,1)).join('');
@@ -418,8 +423,8 @@ function render(anim){
     $('playtable').hidden=!!v.lock;$('card').className=v.lock?'full':'';$('text').className='big'+($('text').textContent.length>16?' many':'');
     $('hint').textContent=waiting?'Falls Claude um Erlaubnis fragt, bitte zustimmen.':v.hint||k.h;
     $('next').textContent=waiting?'Ohne Warten starten':'Weiter';
-    $('skip').disabled=waiting; $('back').disabled=waiting||!S.hist.length;
-    $('skip').style.opacity=waiting?.45:1; $('back').style.opacity=$('back').disabled?.45:1;
+    $('skip').disabled=waiting; $('prev').disabled=waiting||!S.hist.length;
+    $('skip').style.opacity=waiting?.45:1; $('prev').style.opacity=$('prev').disabled?.45:1;
     const ru=S.rule&&S.game==='nie';$('rule').hidden=!ru; if(ru)$('rule').textContent=`Tischregel, noch ${S.rule.left} ${S.rule.left===1?'Karte':'Karten'}: ${S.rule.text}`;
     glasses(); showAi();
     if(anim){const e=$('card');e.style.animation='none';e.offsetWidth;e.style.animation=''}
@@ -444,7 +449,8 @@ $('games').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.data
 $('crew').onclick=()=>{step='names';render();scrollTo(0,0)};
 $('toGames').onclick=()=>{if($('name').value.trim())addName();if(S.pl.length<2){$('need').textContent='Tragt erst mindestens zwei Namen ein.';$('need').style.cssText='font-weight:700;color:#ffd23f;font-size:18px';$('name').focus();return}$('need').style.cssText='';step='games';render();scrollTo(0,0)};
 $('menu').onclick=()=>open_('menu');
-$('back').onclick=()=>{if(step==='games'){step='names';render()}else location.href='./'};
+$('back').onclick=()=>{if(canBack())goBack();else location.href='./'};
+addEventListener('popstate',()=>{guarded=false;if(canBack()){goBack();guard()}});
 $('toNames').onclick=()=>{$('toSetup').onclick();step='names';render()};
 $('sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.closest('.shut'))open_('')};
 addEventListener('keydown',e=>{if(!sheet)return;if(e.key==='Escape')return open_('');if(e.key==='Tab'){const f=[...$('sheet').querySelectorAll('button,a')].filter(x=>x.offsetParent),i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});
@@ -465,7 +471,7 @@ $('glasses').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)re
   const i=S.pl.findIndex(p=>p.id===id);glasses();$('glasses').children[i].focus({preventScroll:true});store()};
 $('next').onclick=next;
 $('skip').onclick=()=>{if(['wahrheit','pflicht'].includes(S.card.typ))return choose(S.card.typ);if(S.card.typ==='leer'){const p=S.pl.find(p=>S.card.show.startsWith(p.n+','));if(p)S.forced.unshift(p.id)}deal()};
-$('back').onclick=()=>{const h=S.hist.pop();if(h){Object.assign(S,JSON.parse(h));render(true)}};
+$('prev').onclick=()=>{const h=S.hist.pop();if(h){Object.assign(S,JSON.parse(h));render(true)}};
 $('retry').onclick=()=>{ai={state:'idle',until:0};fetchCards()};
 $('toSetup').onclick=()=>{open_('');step='games';stop();waiting=false;S.view='setup';render();scrollTo(0,0)};
 $('toEnd').onclick=()=>{open_('');stop();if(!waiting){snap();for(const p of S.pl)if(S.marks.includes(p.id)){p.s++;if(p.s%5===0)S.forced.push(p.id)}S.marks=[]}S.view='end';render();scrollTo(0,0)};
